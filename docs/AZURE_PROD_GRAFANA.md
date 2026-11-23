@@ -75,8 +75,15 @@ weiter aktiv. Nach Pull 8,62 GiB frei, Systemdisk 85,8 %. Keine Disks vergröße
 VMs oder Azure-SKUs angelegt. Lokale Isolationstests (fünf neue plus vier bestehende)
 bestanden; Compose und promtool erfolgreich geprüft.
 
-Domain ist noch nicht als öffentlich erreichbar abgenommen: Netcup-Sitzung ist
-abgelaufen und der A-Eintrag fehlt. Login durch Jin erforderlich. Nach DNS-Eintrag
-gültiges TLS, Login-Seite, gesperrte internen Pfade und Datenquelle prüfen.
+Nach Jins Anmeldung und konkreter Speicherfreigabe ist der A-Eintrag mit TTL 300
+bei Netcup gespeichert; alle fünf autoritativen Nameserver und Cloudflare liefern
+die bestätigte PROD-IP. Caddy-Konfiguration vollständig validiert und ohne
+Containerneustart neu geladen. Zertifikatsprüfung per HTTPS gegen die bestätigte
+IP bestanden; `/login` HTTP 200, `/api/search` ohne Anmeldung 401, `/metrics` und
+`/debug/pprof/` 404. Authentifizierte Prometheus-Datenquellenprüfung liefert OK.
+Kein TLS-Bypass; `curl --resolve` wurde ausschließlich benutzt, um den noch
+negativen lokalen DNS-Cache zu umgehen. Lokaler Cache-Flush durch Jin angefragt,
+weil nichtinteraktives sudo nicht verfügbar ist; keine DNS-/VPN-Umstellung.
 Bootstrap-Zugang nur lokal in `~/.config/hanmaum/grafana-azure/grafana-prod-admin.json`
-(0600); keinen Passwortwert in diese Dokumentation übernehmen.
+(0600), Login-Datei ohne Secret-Key unter `grafana-prod-login.txt` im selben
+Verzeichnis. Keinen Passwortwert in diese Dokumentation übernehmen.
