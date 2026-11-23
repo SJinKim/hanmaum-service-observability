@@ -1,0 +1,82 @@
+# Eigener Azure-PROD-Zugang
+
+## Auftrag und Grenzen
+
+Jin beauftragt eine eigene Grafana-Instanz auf Azure und nennt
+`grafana.prod.ldn-hanmaum.de`. Vorhandene PROD-VM weiterverwenden, keine neue
+Azure-Ressource, kein Resize, kein kostenpflichtiges Monitoring-Abonnement.
+Technische Architekturfortschreibungen bleiben Proposed, soweit nicht explizit
+von Jin entschieden. Keine Änderung von ST-Apps, DBs, RBAC oder SSH-Regeln.
+
+## Kleiner Betriebsumfang
+
+`azure/compose.yml` enthält ausschließlich Grafana, Prometheus und einen
+Textfile-Exporter. Der Exporter liest nur bereits erzeugte aggregierte Gauges;
+kein Docker-Socket, Host-PID, Root-Dateisystem oder direkter DB-Zugriff. Ein
+internes Netz für Metriken, nur Grafana zusätzlich im vorhandenen Edge-Netz.
+Keine veröffentlichten Hostports, öffentliche Zugriffe ausschließlich über
+Caddy/TLS und Grafana-Anmeldung. Keine anonyme Ansicht/Selbstregistrierung.
+
+Die vorhandene externe Grafana-/Prometheus-Installation alarmiert weiterhin
+bei Azure-Ausfällen. Die neue lokale Instanz ist vorerst für PROD-Dashboards;
+ihr Alert-Engine ist abgeschaltet, damit keine doppelten Alarme entstehen.
+Bei VM-Ausfall ist auch das lokale Dashboard nicht verfügbar. Externe
+Überwachung bleibt deshalb erforderlich. Hetzner-ST-Konfiguration bleibt erhalten.
+
+## Kapazität und Abwägung
+
+Vorprüfung: 10,46 GiB frei, 82,8 % Systemdisk belegt, etwa 21 % RAM genutzt.
+RAM-Limits: Grafana 384 MiB, Prometheus 256 MiB, Exporter 64 MiB, zusammen
+704 MiB. CPU-Limits zusammen 0,85 Kerne, keine reservierten Kerne. Limits
+schützen andere Dienste, können bei komplexen Abfragen aber Grafana verlangsamen
+oder Container bei Speichermangel neu starten. Für wenige Gauges und Entwickler
+dimensioniert, keine Zusage für große Dashboards oder Logsammlung.
+
+Prometheus hält sieben Tage oder 512 MB persistierte Blöcke; WAL/Head und
+Dateisystem-Metadaten kommen hinzu. Keine harte 512-MB-Diskquote. Logrotation
+je Container auf zweimal 5 MB begrenzt. Images und Volumes brauchen zusätzlich
+Platz. Deployment verlangt vor Pull mindestens 8 GiB frei, danach mindestens
+6 GiB frei und unter 90 % Belegung. Bestehende Speicherwarnung bleibt aktiv.
+Kein bezahltes SKU neu; bestehende VM und Datenträger werden zusätzlich genutzt.
+
+## Zugang, Daten und Wiederherstellung
+
+Eigener zufälliger Bootstrap-Administrator `admin.prod`, Passwort und dauerhafter
+Grafana-Secret-Key nur in geschützten Dateien. Auf die VM ausschließlich als
+RSA-OAEP-verschlüsselter Transport; keine Klartextsecrets in Run-Command-Aufrufen,
+Compose-Umgebung, Git oder Ausgaben. Kein Kopieren des Gmail-App-Passworts.
+
+Grafana nutzt für die kleine Einzelinstanz SQLite im persistenten Docker-Volume.
+Das vereinfacht den Betrieb; es ist keine hochverfügbare Installation. Dashboards
+und Datenquelle sind reproduzierbar provisioniert. Persönliche Änderungen und
+lokale Grafana-Benutzer sind dadurch nicht automatisch offsite gesichert; die
+gepaarten DN-/Keycloak-Backups enthalten diese neue Grafana-DB **nicht**.
+Prometheus-Historie ist lokale, entbehrliche Sieben-Tage-Historie.
+Vor erweiterten persönlichen Dashboards/Benutzern eine eigene Grafana-Sicherung
+und später bei Bedarf Keycloak-SSO einrichten. Kein Eingriff in DN-/Keycloak-DBs.
+
+## Prüfung und Rückweg
+
+Compose rendern, Prometheus mit promtool prüfen, Isolationstests und vollständige
+Caddy-Validierung ausführen. Live alle 20 bisherigen Container mit unverändertem
+Startzeitpunkt nachweisen; lokale Metrikabfrage und provisioniertes Dashboard
+prüfen. Neue Route unter gemeinsamem Caddy-Lock aktivieren, Originaldatei sichern,
+bei Reload-Fehler zurückschreiben. Keine Anwendung neu starten.
+Zum Abschalten später ausschließlich diesen Compose-Stack stoppen, Volumes
+behalten und die neue Caddy-Importzeile zurücknehmen; bestehende externe
+Alarmierung bleibt dabei aktiv. Keine automatische Löschroutine.
+
+## Live-Zwischenstand 23.11.2026
+
+Drei neue Container gestartet, Grafana und Prometheus healthy, Textfile-Metriken
+lesbar, lokales Scrape-Target up, provisioniertes Dashboard per authentifizierter
+API nachgewiesen. Alle 20 vorherigen Container mit unverändertem Startzeitpunkt
+weiter aktiv. Nach Pull 8,62 GiB frei, Systemdisk 85,8 %. Keine Disks vergrößert,
+VMs oder Azure-SKUs angelegt. Lokale Isolationstests (fünf neue plus vier bestehende)
+bestanden; Compose und promtool erfolgreich geprüft.
+
+Domain ist noch nicht als öffentlich erreichbar abgenommen: Netcup-Sitzung ist
+abgelaufen und der A-Eintrag fehlt. Login durch Jin erforderlich. Nach DNS-Eintrag
+gültiges TLS, Login-Seite, gesperrte internen Pfade und Datenquelle prüfen.
+Bootstrap-Zugang nur lokal in `~/.config/hanmaum/grafana-azure/grafana-prod-admin.json`
+(0600); keinen Passwortwert in diese Dokumentation übernehmen.
