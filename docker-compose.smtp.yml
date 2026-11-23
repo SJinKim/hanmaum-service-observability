@@ -1,0 +1,14 @@
+# Optional overlay, only after an explicit protected SMTP config is present.
+services:
+  grafana:
+    environment:
+      GF_SMTP_ENABLED: "true"
+      GF_SMTP_HOST: smtp.gmail.com:587
+      GF_SMTP_USER: hanmaum.dev@gmail.com
+      GF_SMTP_FROM_ADDRESS: hanmaum.dev@gmail.com
+      GF_SMTP_FROM_NAME: Hanmaum PROD Monitoring
+      GF_SMTP_STARTTLS_POLICY: MandatoryStartTLS
+      GF_SMTP_SKIP_VERIFY: "false"
+      GF_SMTP_PASSWORD__FILE: /run/secrets/grafana-smtp-password
+    volumes:
+      - ${GRAFANA_SMTP_PASSWORD_FILE:?protected SMTP password file required}:/run/secrets/grafana-smtp-password:ro
