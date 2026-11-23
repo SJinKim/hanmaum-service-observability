@@ -204,7 +204,7 @@ groups:
       location: azure
       team: hanmaum
       monitoring_scope: azure-prod-infra
-    isPaused: false
+    isPaused: true
   - uid: azure-prod-disk-critical
     title: Azure PROD Dateisystem über 90 Prozent
     condition: B
@@ -254,7 +254,7 @@ groups:
       location: azure
       team: hanmaum
       monitoring_scope: azure-prod-infra
-    isPaused: false
+    isPaused: true
   - uid: azure-prod-memory-high
     title: Azure PROD RAM über 90 Prozent
     condition: B
@@ -304,7 +304,7 @@ groups:
       location: azure
       team: hanmaum
       monitoring_scope: azure-prod-infra
-    isPaused: false
+    isPaused: true
   - uid: azure-prod-container-down
     title: Azure PROD Kerncontainer nicht bereit
     condition: B
@@ -404,7 +404,7 @@ groups:
       location: azure
       team: hanmaum
       monitoring_scope: azure-prod-infra
-    isPaused: false
+    isPaused: true
   - uid: azure-prod-backup-overdue
     title: Azure PROD Nachtbackup überfällig
     condition: B
@@ -454,4 +454,4 @@ groups:
       location: azure
       team: hanmaum
       monitoring_scope: azure-prod-infra
-    isPaused: false
+    isPaused: true

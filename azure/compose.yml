@@ -28,7 +28,15 @@ services:
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_NEWS_NEWS_FEED_ENABLED: "false"
-      GF_UNIFIED_ALERTING_ENABLED: "false"
+      GF_UNIFIED_ALERTING_ENABLED: "true"
+      GF_SMTP_ENABLED: "true"
+      GF_SMTP_HOST: smtp.gmail.com:587
+      GF_SMTP_USER: hanmaum.dev@gmail.com
+      GF_SMTP_FROM_ADDRESS: hanmaum.dev@gmail.com
+      GF_SMTP_FROM_NAME: Hanmaum PROD Monitoring
+      GF_SMTP_STARTTLS_POLICY: MandatoryStartTLS
+      GF_SMTP_SKIP_VERIFY: "false"
+      GF_SMTP_PASSWORD__FILE: /run/secrets/smtp-password
       GF_LOG_MODE: console
     volumes:
       - grafana_data:/var/lib/grafana
@@ -36,6 +44,8 @@ services:
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
       - /etc/hanmaum-observability-azure/admin-password:/run/secrets/admin-password:ro
       - /etc/hanmaum-observability-azure/secret-key:/run/secrets/secret-key:ro
+      - /etc/hanmaum-observability-azure/smtp-password:/run/secrets/smtp-password:ro
+      - /etc/hanmaum-observability-azure/alerting-contacts.json:/etc/grafana/provisioning/alerting/contacts.runtime.yaml:ro
     networks: [monitoring, edge]
     healthcheck:
       test: [CMD-SHELL, "wget -q --spider --header='Host: grafana.prod.ldn-hanmaum.de' http://127.0.0.1:3000/api/health || exit 1"]

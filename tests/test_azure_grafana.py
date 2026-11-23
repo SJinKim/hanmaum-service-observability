@@ -17,10 +17,13 @@ class AzureGrafanaBoundary(unittest.TestCase):
   for name,service in self.config['services'].items():
    self.assertEqual(name=='grafana','edge' in service['networks'])
   self.assertEqual({'edge','monitoring'},set(self.config['networks']))
- def test_alerts_stay_external_no_second_smtp_secret(self):
+ def test_local_alerts_use_verified_smtp_and_secret_files(self):
   env=self.config['services']['grafana']['environment']
-  self.assertEqual('false',env['GF_UNIFIED_ALERTING_ENABLED'])
-  self.assertFalse(any('SMTP' in key for key in env))
+  self.assertEqual('true',env['GF_UNIFIED_ALERTING_ENABLED'])
+  self.assertEqual('MandatoryStartTLS',env['GF_SMTP_STARTTLS_POLICY'])
+  self.assertEqual('false',env['GF_SMTP_SKIP_VERIFY'])
+  self.assertNotIn('GF_SMTP_PASSWORD',env)
+  self.assertEqual('/run/secrets/smtp-password',env['GF_SMTP_PASSWORD__FILE'])
   self.assertEqual('false',env['GF_AUTH_ANONYMOUS_ENABLED'])
  def test_exporter_only_reads_prepared_textfiles(self):
   service=self.config['services']['metrics']

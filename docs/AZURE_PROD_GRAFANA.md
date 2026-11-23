@@ -1,5 +1,11 @@
 # Eigener Azure-PROD-Zugang
 
+Aktuelle Fortschreibung 24.11.2026: Jin beauftragt nun auch Alarme direkt auf
+Azure. Fünf Regeln und beide Benachrichtigungskanäle sind aktiviert, vier externe
+Sicherheitsregeln bleiben auf Hetzner. Siehe [aktueller Alarmbetrieb](AZURE_PROD_ALERTING.md).
+Die nachfolgenden Angaben zum abgeschalteten Alert-Engine und fehlendem lokalen
+SMTP beschreiben ausschließlich den vorherigen Dashboard-Erstaufbau.
+
 ## Auftrag und Grenzen
 
 Jin beauftragt eine eigene Grafana-Instanz auf Azure und nennt
