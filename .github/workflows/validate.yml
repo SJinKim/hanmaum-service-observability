@@ -51,6 +51,9 @@ jobs:
             grafana/alloy:v1.18.0 \
             validate /etc/alloy/config.alloy
 
+      - name: Validate Alloy runtime permissions
+        run: ./scripts/validate-alloy-runtime.sh
+
       - name: Validate Loki configuration
         run: |
           docker run --rm \
@@ -91,3 +94,6 @@ jobs:
             caddy:2.11.4-alpine \
             caddy adapt --config /etc/caddy/Caddyfile \
             --adapter caddyfile --validate
+
+      - name: Verify shared edge ownership contract
+        run: ./scripts/test-shared-edge-ownership.sh
