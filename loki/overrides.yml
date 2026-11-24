@@ -1,0 +1,7 @@
+overrides:
+  azure-prod:
+    retention_period: 168h
+    ingestion_rate_mb: 0.1
+    ingestion_burst_size_mb: 1
+    max_query_length: 168h
+    max_entries_limit_per_query: 1000

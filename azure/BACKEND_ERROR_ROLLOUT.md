@@ -1,0 +1,118 @@
+# HDN-400: Backendfehler in Azure-Grafana
+
+Status: lokal vorbereitet, noch nicht live aktiviert. Story:
+https://github.com/SJinKim/hanmaum-dn-server/issues/400.
+
+## Ziel und Sicherheitsgrenze
+
+Das Dashboard `azure-prod-backend-errors` zeigt bereinigte Backendfehler,
+Request-IDs, technische Exception-Typen und Codepositionen. Rohmeldungen,
+Querystrings, Bodies, Header, SQL-Inhalte und freie Exception-Texte werden vom
+Azure-Shipper HDN-398 verworfen. Keine Personen-/Request-ID als Loki-Label.
+Die vorhandene Hetzner-Loki-Instanz speichert PROD getrennt im Tenant `azure-prod`
+für sieben Tage. Bestehende Logs bleiben im bisherigen Tenant `fake` mit
+30 Tagen Aufbewahrung. Kein zusätzliches Azure-Produkt oder VM; vorhandene
+Netzwerk- und Speichernutzung bleiben verbrauchsabhängig.
+
+Loki-Tenants ersetzen keine Authentifizierung: Nur Edge darf den eingeschränkten
+Gateway HDN-399 bereitstellen. Er erzwingt Tenant und getrennte Rollen. Loki hat
+keine veröffentlichten Ports und hängt nicht im Anwendungsnetz `caddy-proxy`.
+Das interne Netz `hanmaum-loki-gateway` enthält ausschließlich Loki und den
+von Edge kontrollierten Proxy; die Quelle wird zusätzlich auf Azure-Egress
+begrenzt. Interne Loki-Administratoren bleiben technisch vertrauenswürdig.
+
+## Vorbedingungen
+
+- Unabhängiges Security-Review für Redaktions-/Retention-/Gatewayänderung und
+  Jins Merge. Keine eigenständige Abnahme durch den Autor.
+- Bestehende Loki-/Alloy-/Grafana-Clients vollständig inventarisiert. Unbekannte
+  Clients blockieren die Tenant-Umstellung. Datenvolume und alte Konfiguration
+  nachweislich vorhanden; freier Speicher vor dem Start prüfen.
+- Isolierte Persistenz-/Tenant- und Gatewaytests bestanden. Nur synthetische
+  Logs verwenden. Backend PR #401 benötigt seinen eigenen Review-/ST-/PROD-Weg;
+  ohne ihn fehlen Request-Korrelation und vollständige HTTP-5xx-Zähler.
+
+## Reihenfolge der Betriebsänderungen
+
+1. **Alte Clients vorbereiten.** Bestehendes Alloy erhält explizit `tenant_id =
+   "fake"`; bestehende Grafana-Loki-Datenquelle erhält X-Scope-OrgID `fake`.
+   Solange Loki auth_enabled=false hat, ist das kompatibel. Vorherige Dateien
+   und Laufzeit-/Volume-IDs geschützt sichern; Alloy/Grafana prüfen.
+2. **Nur Loki umstellen.** Geprüfte overrides.yml einbinden, auth_enabled=true
+   und zusätzliches internes Gatewaynetz mit demselben Datenvolume übernehmen.
+   Nur Loki kontrolliert neu erstellen, keine Apps/DB/Caddy anfassen. Bereitschaft,
+   alte fake-Queries und 401 für anonyme Queries prüfen. Danach prod/fake mit
+   synthetischen Markern gegenseitig negativ prüfen. Beobachtbare Unterbrechung
+   und bestehende Alloy-Puffer beachten; keine garantierte verlustfreie Migration.
+3. **Edge und Shipper aktivieren.** Edge führt ausschließlich sein eigenes
+   freigegebenes Runbook aus. HDN-398 installiert zunächst deaktivierte Metriken;
+   mindestens zwei Scrapes abwarten. Danach dediziertes Writer-Secret aktivieren,
+   TLS-/Ready-/Versandprüfung und Queue-/Verlustzähler lesen.
+4. **Azure-Grafana ergänzen.** Mit `scripts/render_loki_datasource.py:render`
+   aus dem separaten Reader-Passwort die private Runtime-Datei erzeugen:
+   `/etc/hanmaum-observability-azure/loki-datasource.json`. Rootgeschützter
+   Secret-Transport, kein Klartext im Chat/Terminal/Git. Datei für den tatsächlichen
+   Grafana-UID lesbar, andere Benutzer ausgeschlossen. Datei-Bindmount muss vor
+   dem Start existieren; kein versehentliches Verzeichnis durch Compose erzeugen.
+   Nur Grafana mit unverändertem Volume und den bisherigen Ressourcenlimits neu
+   erstellen, damit der neue private Mount greift. Loki-Datenquellenhealth,
+   bestehende Übersicht und neue Fehleransicht prüfen.
+5. **Alarme prüfen.** Zehn lokale Regeln müssen provisioniert sein: fünf bisherige
+   Betriebsregeln plus die fünf unten. Keine doppelten externen Regeln aktivieren.
+   E-Mail und Discord über vorhandenen Kontaktpunkt testen. Einen harmlosen
+   Pipeline-Canary verwenden, keine echte App-Exception provozieren. Bestehende
+   Backend-/Login-/DB-/Backupfunktion anschließend prüfen und Ergebnis in #400
+   dokumentieren; erst dann Story zur Abnahme übergeben.
+
+Dieses Repository konfiguriert oder lädt Caddy nicht neu. Keine automatische
+Deployment-Pipeline wird ergänzt.
+
+## Alarme und Bedienung
+
+| Regel | Auslösung | Verzögerung |
+|---|---|---|
+| HTTP-5xx gehäuft | mindestens 5 in 5 Minuten | 1 Minute |
+| Fehler ohne HTTP-Zuordnung | mindestens 5 in 5 Minuten | 1 Minute |
+| Übertragung gestört | aktiviert, aber letzter Versuch fehlerhaft | 2 Minuten |
+| Übertragung veraltet | seit über 5 Minuten keine Bestätigung | 2 Minuten |
+| Diagnose unvollständig | Puffer-/Leselimit in 10 Minuten erreicht | nächste Auswertung |
+
+Auswertung minütlich, Collector ebenfalls minütlich; Zustellung ist kein
+Echtzeitdienst. Einzelne Fehler bleiben im Dashboard auffindbar und lösen keinen
+Häufigkeitsalarm aus. HTTP-Exception und ihr 5xx-Abschluss sollen nicht doppelt
+pagen. Bei stiller Anwendung prüft der Shipper trotzdem das Ziel. Fehlende
+Pipeline-Telemetrie alarmiert unabhängig von fehlenden Fehlerereignissen.
+
+In Grafana: Dashboards → „Azure PROD — Backend-Fehler“, Zeitraum auswählen,
+optional die Request-ID aus dem HTTP-Antwortheader einfügen. Request-ID wird als
+JSON-String escaped. Logdetails enthalten ausschließlich bereinigte Felder.
+Leere Treffer bei gesunder Pipeline können bedeuten, dass kein ERROR auftrat;
+eine rote Pipelineanzeige muss zuerst behoben werden. Warnungen und nicht als
+ERROR protokollierte Fehler werden nicht automatisch erfasst. Keine vollständige
+Stacktrace-/User-Session-Rekonstruktion versprechen.
+
+## Rückweg und Budgetgrenze
+
+Neue Versandregeln zuerst pausieren, anschließend Shipper nach HDN-398 stoppen
+und private Edge-Route nach HDN-399 zurücknehmen. Bestehende fünf Betriebsregeln
+und deren Kontakte erhalten. Azure-Grafana kann mit vorherigem Compose und
+demselben Volume zurückkehren. Keine Datenvolumes löschen.
+
+Loki darf nach ersten azure-prod-Schreibvorgängen nicht blind auf auth=false
+zurückgestellt werden: neue Tenant-Daten wären dann nicht sichtbar. Bevorzugt
+auth=true mit vorbereiteten fake-Clients erhalten und nur neue Integration
+entfernen. Ein früher Rückweg vor dem ersten PROD-Schreibvorgang stellt gesicherte
+Loki-/Client-Konfigurationen zusammen wieder her. Retentionsverkürzung für
+azure-prod ist absichtlich; nach Ablauf gelöschte Logs sind kein Backup.
+
+Vorhandene Plattenwarnungen bleiben wirksam. Keine Speichervergrößerung oder
+Bereinigung wird durch diesen Auftrag freigegeben. Nach drei Monaten echten
+Verbrauch und Alarmhäufigkeit prüfen; kein neuer bezahlter Dienst vorgesehen.
+
+## Reproduzierbare Validierung
+
+`LOKI_MIGRATION_TESTS=1 python3 -m unittest discover -s tests` prüft u. a.
+synthetische Logs vor/nach auth-Umstellung auf demselben Docker-Volume.
+`python3 scripts/validate-azure-grafana-alerting.py` lädt alle zehn Regeln und
+beide Kontaktintegrationen in isoliertem Grafana ohne externen Versand.
+Loki-verify, Alloy-fmt/validate, Promtool und Compose müssen ebenfalls bestehen.

@@ -46,6 +46,7 @@ services:
       - /etc/hanmaum-observability-azure/secret-key:/run/secrets/secret-key:ro
       - /etc/hanmaum-observability-azure/smtp-password:/run/secrets/smtp-password:ro
       - /etc/hanmaum-observability-azure/alerting-contacts.json:/etc/grafana/provisioning/alerting/contacts.runtime.yaml:ro
+      - /etc/hanmaum-observability-azure/loki-datasource.json:/etc/grafana/provisioning/datasources/loki.runtime.yaml:ro
     networks: [monitoring, edge]
     healthcheck:
       test: [CMD-SHELL, "wget -q --spider --header='Host: grafana.prod.ldn-hanmaum.de' http://127.0.0.1:3000/api/health || exit 1"]

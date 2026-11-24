@@ -57,12 +57,17 @@ jobs:
       - name: Validate Loki configuration
         run: |
           docker run --rm \
-            -v "$PWD/loki/config.yml:/etc/loki/config.yml:ro" \
+            -v "$PWD/loki:/etc/loki:ro" \
             grafana/loki:3.7.3 \
             -verify-config=true -config.file=/etc/loki/config.yml
 
       - name: Validate Grafana alert provisioning
         run: ./scripts/validate-grafana-alerting.sh
+
+      - name: Test Azure error configuration and tenant migration
+        run: |
+          LOKI_MIGRATION_TESTS=1 python3 -m unittest discover -s tests
+          python3 scripts/validate-azure-grafana-alerting.py
 
       - name: Verify Loki runtime readiness
         run: |

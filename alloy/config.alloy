@@ -107,6 +107,7 @@ loki.process "hanmaum" {
 
 loki.write "local" {
 	endpoint {
-		url = "http://loki:3100/loki/api/v1/push"
+		url       = "http://loki:3100/loki/api/v1/push"
+		tenant_id = "fake"
 	}
 }
