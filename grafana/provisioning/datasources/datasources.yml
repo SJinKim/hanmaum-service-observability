@@ -24,3 +24,6 @@ datasources:
     jsonData:
       maxLines: 2000
       timeout: 60
+      httpHeaderName1: X-Scope-OrgID
+    secureJsonData:
+      httpHeaderValue1: fake

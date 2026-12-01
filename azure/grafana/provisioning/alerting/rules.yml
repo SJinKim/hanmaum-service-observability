@@ -1,0 +1,257 @@
+apiVersion: 1
+groups:
+- folder: Azure PROD Alerts
+  interval: 1m
+  name: Azure PROD
+  orgId: 1
+  rules:
+  - annotations:
+      description: Private Azure-PROD-Messung prüfen. Für Dateisystem/Container Labels
+        beachten. Keine automatischen Neustarts oder Löschungen.
+      summary: Azure PROD Dateisystem über 80 Prozent
+    condition: B
+    data:
+    - datasourceUid: prometheus
+      model:
+        datasource:
+          type: prometheus
+          uid: prometheus
+        editorMode: code
+        expr: hanmaum_prod_filesystem_used_ratio{job="azure-prod"}
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        range: false
+        refId: A
+      refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+    - datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: $A > 0.8
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: B
+        type: math
+      refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+    execErrState: Error
+    for: 2m
+    isPaused: false
+    keepFiringFor: 2m
+    labels:
+      environment: production
+      location: azure
+      monitoring_scope: azure-prod-local
+      service: azure-prod
+      severity: warning
+      team: hanmaum
+    noDataState: Alerting
+    title: Azure PROD Dateisystem über 80 Prozent
+    uid: azure-prod-disk-warning
+  - annotations:
+      description: Private Azure-PROD-Messung prüfen. Für Dateisystem/Container Labels
+        beachten. Keine automatischen Neustarts oder Löschungen.
+      summary: Azure PROD Dateisystem über 90 Prozent
+    condition: B
+    data:
+    - datasourceUid: prometheus
+      model:
+        datasource:
+          type: prometheus
+          uid: prometheus
+        editorMode: code
+        expr: hanmaum_prod_filesystem_used_ratio{job="azure-prod"}
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        range: false
+        refId: A
+      refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+    - datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: $A > 0.9
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: B
+        type: math
+      refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+    execErrState: Error
+    for: 2m
+    isPaused: false
+    keepFiringFor: 2m
+    labels:
+      environment: production
+      location: azure
+      monitoring_scope: azure-prod-local
+      service: azure-prod
+      severity: critical
+      team: hanmaum
+    noDataState: Alerting
+    title: Azure PROD Dateisystem über 90 Prozent
+    uid: azure-prod-disk-critical
+  - annotations:
+      description: Private Azure-PROD-Messung prüfen. Für Dateisystem/Container Labels
+        beachten. Keine automatischen Neustarts oder Löschungen.
+      summary: Azure PROD RAM über 90 Prozent
+    condition: B
+    data:
+    - datasourceUid: prometheus
+      model:
+        datasource:
+          type: prometheus
+          uid: prometheus
+        editorMode: code
+        expr: hanmaum_prod_memory_used_ratio{job="azure-prod"}
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        range: false
+        refId: A
+      refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+    - datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: $A > 0.9
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: B
+        type: math
+      refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+    execErrState: Error
+    for: 2m
+    isPaused: false
+    keepFiringFor: 2m
+    labels:
+      environment: production
+      location: azure
+      monitoring_scope: azure-prod-local
+      service: azure-prod
+      severity: warning
+      team: hanmaum
+    noDataState: Alerting
+    title: Azure PROD RAM über 90 Prozent
+    uid: azure-prod-memory-high
+  - annotations:
+      description: Private Azure-PROD-Messung prüfen. Für Dateisystem/Container Labels
+        beachten. Keine automatischen Neustarts oder Löschungen.
+      summary: Azure PROD Backupversuch fehlgeschlagen
+    condition: B
+    data:
+    - datasourceUid: prometheus
+      model:
+        datasource:
+          type: prometheus
+          uid: prometheus
+        editorMode: code
+        expr: hanmaum_prod_backup_last_attempt_success{job="azure-prod"}
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        range: false
+        refId: A
+      refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+    - datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: $A < 1
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: B
+        type: math
+      refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+    execErrState: Error
+    for: 2m
+    isPaused: false
+    keepFiringFor: 2m
+    labels:
+      environment: production
+      location: azure
+      monitoring_scope: azure-prod-local
+      service: azure-prod
+      severity: critical
+      team: hanmaum
+    noDataState: Alerting
+    title: Azure PROD Backupversuch fehlgeschlagen
+    uid: azure-prod-backup-failed
+  - annotations:
+      description: Private Azure-PROD-Messung prüfen. Für Dateisystem/Container Labels
+        beachten. Keine automatischen Neustarts oder Löschungen.
+      summary: Azure PROD Nachtbackup überfällig
+    condition: B
+    data:
+    - datasourceUid: prometheus
+      model:
+        datasource:
+          type: prometheus
+          uid: prometheus
+        editorMode: code
+        expr: time() - hanmaum_prod_backup_deadline_timestamp_seconds{job="azure-prod"}
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        range: false
+        refId: A
+      refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+    - datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: $A > 0
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: B
+        type: math
+      refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+    execErrState: Error
+    for: 2m
+    isPaused: false
+    keepFiringFor: 2m
+    labels:
+      environment: production
+      location: azure
+      monitoring_scope: azure-prod-local
+      service: azure-prod
+      severity: critical
+      team: hanmaum
+    noDataState: Alerting
+    title: Azure PROD Nachtbackup überfällig
+    uid: azure-prod-backup-overdue

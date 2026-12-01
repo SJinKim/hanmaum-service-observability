@@ -53,6 +53,7 @@ services:
     command: -config.file=/etc/loki/config.yml
     volumes:
       - ./loki/config.yml:/etc/loki/config.yml:ro
+      - ./loki/overrides.yml:/etc/loki/overrides.yml:ro
       - loki_data:/loki
     labels:
       observability.logs.enabled: "true"
@@ -68,6 +69,7 @@ services:
           memory: 512m
     networks:
       - monitoring-internal
+      - loki-gateway
     logging: *log-rotation
 
   # The official Loki image intentionally contains no shell or HTTP client.
@@ -223,6 +225,10 @@ services:
     logging: *log-rotation
 
 networks:
+  loki-gateway:
+    name: hanmaum-loki-gateway
+    driver: bridge
+    internal: true
   monitoring-internal:
     driver: bridge
     internal: true

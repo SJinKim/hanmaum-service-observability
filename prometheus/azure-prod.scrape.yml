@@ -1,0 +1,16 @@
+# Job fragment; merge into the existing scrape_configs without replacing them.
+job_name: azure-prod
+scrape_interval: 60s
+scrape_timeout: 15s
+scheme: https
+metrics_path: /_monitoring/azure-prod
+basic_auth:
+  username: azure-prod-reader
+  password_file: /etc/prometheus/targets/private/azure-prod.password
+static_configs:
+  - targets: [api.prod.ldn-hanmaum.de]
+    labels:
+      instance: vm-ecosystem-prod
+      service: azure-prod
+      environment: production
+      location: azure

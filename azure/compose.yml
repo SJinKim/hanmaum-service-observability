@@ -1,0 +1,103 @@
+name: hanmaum-azure-observability
+x-security: &security
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  restart: unless-stopped
+  logging:
+    driver: local
+    options: {max-size: 5m, max-file: "2"}
+services:
+  grafana:
+    <<: *security
+    image: grafana/grafana:13.1.1
+    container_name: ecosystem-grafana-prod
+    mem_limit: 384m
+    cpus: 0.50
+    environment:
+      GF_SERVER_DOMAIN: grafana.prod.ldn-hanmaum.de
+      GF_SERVER_ROOT_URL: https://grafana.prod.ldn-hanmaum.de
+      GF_SERVER_ENFORCE_DOMAIN: "true"
+      GF_SECURITY_ADMIN_USER: admin.prod
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/admin-password
+      GF_SECURITY_SECRET_KEY__FILE: /run/secrets/secret-key
+      GF_SECURITY_COOKIE_SECURE: "true"
+      GF_SECURITY_COOKIE_SAMESITE: strict
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_USERS_ALLOW_ORG_CREATE: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_UNIFIED_ALERTING_ENABLED: "true"
+      GF_SMTP_ENABLED: "true"
+      GF_SMTP_HOST: smtp.gmail.com:587
+      GF_SMTP_USER: hanmaum.dev@gmail.com
+      GF_SMTP_FROM_ADDRESS: hanmaum.dev@gmail.com
+      GF_SMTP_FROM_NAME: Hanmaum PROD Monitoring
+      GF_SMTP_STARTTLS_POLICY: MandatoryStartTLS
+      GF_SMTP_SKIP_VERIFY: "false"
+      GF_SMTP_PASSWORD__FILE: /run/secrets/smtp-password
+      GF_LOG_MODE: console
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - /etc/hanmaum-observability-azure/admin-password:/run/secrets/admin-password:ro
+      - /etc/hanmaum-observability-azure/secret-key:/run/secrets/secret-key:ro
+      - /etc/hanmaum-observability-azure/smtp-password:/run/secrets/smtp-password:ro
+      - /etc/hanmaum-observability-azure/alerting-contacts.json:/etc/grafana/provisioning/alerting/contacts.runtime.yaml:ro
+      - /etc/hanmaum-observability-azure/loki-datasource.json:/etc/grafana/provisioning/datasources/loki.runtime.yaml:ro
+    networks: [monitoring, edge]
+    healthcheck:
+      test: [CMD-SHELL, "wget -q --spider --header='Host: grafana.prod.ldn-hanmaum.de' http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 30s
+  prometheus:
+    <<: *security
+    image: prom/prometheus:v3.13.1
+    container_name: ecosystem-prometheus-prod
+    mem_limit: 256m
+    cpus: 0.25
+    read_only: true
+    tmpfs: [/tmp:size=16m]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=512MB
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    networks: [monitoring]
+    healthcheck:
+      test: [CMD, wget, -q, --spider, "http://127.0.0.1:9090/-/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+  metrics:
+    <<: *security
+    image: quay.io/prometheus/node-exporter:v1.12.1
+    container_name: ecosystem-metrics-prod
+    mem_limit: 64m
+    cpus: 0.10
+    user: "65534:65534"
+    read_only: true
+    command:
+      - --collector.disable-defaults
+      - --collector.textfile
+      - --collector.textfile.directory=/textfile
+      - --web.disable-exporter-metrics
+    volumes:
+      - /opt/graceops-edge-azure/azure/caddy/metrics:/textfile:ro
+    networks: [monitoring]
+networks:
+  monitoring:
+    internal: true
+  edge:
+    external: true
+    name: hanmaum-azure-prod-edge
+volumes:
+  grafana_data:
+  prometheus_data:

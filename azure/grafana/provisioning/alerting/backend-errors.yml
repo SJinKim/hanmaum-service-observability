@@ -1,0 +1,263 @@
+apiVersion: 1
+groups:
+- orgId: 1
+  name: Backend PROD
+  folder: Azure PROD Alerts
+  interval: 1m
+  rules:
+  - annotations:
+      summary: Azure PROD HTTP-5xx gehäuft
+      description: Sichere Fehlerübersicht und Versandstatus prüfen. Keine automatischen
+        Neustarts/Löschungen. Anfragedetails über Request-ID korrelieren; Rohtexte
+        sind absichtlich ausgeschlossen.
+    condition: B
+    data:
+    - datasourceUid: prometheus
+      model:
+        datasource:
+          type: prometheus
+          uid: prometheus
+        editorMode: code
+        expr: increase(hanmaum_prod_backend_http_5xx_total{job="azure-prod"}[5m])
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        range: false
+        refId: A
+      refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+    - datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: $A >= 5
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: B
+        type: math
+      refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+    execErrState: Error
+    for: 1m
+    isPaused: false
+    keepFiringFor: 2m
+    labels:
+      environment: production
+      location: azure
+      monitoring_scope: azure-prod-local
+      service: dn-backend
+      severity: warning
+      team: hanmaum
+    noDataState: OK
+    title: Azure PROD HTTP-5xx gehäuft
+    uid: azure-prod-http-5xx-burst
+  - annotations:
+      summary: Azure PROD Backendfehler ohne HTTP-Zuordnung gehäuft
+      description: Sichere Fehlerübersicht und Versandstatus prüfen. Keine automatischen
+        Neustarts/Löschungen. Anfragedetails über Request-ID korrelieren; Rohtexte
+        sind absichtlich ausgeschlossen.
+    condition: B
+    data:
+    - datasourceUid: prometheus
+      model:
+        datasource:
+          type: prometheus
+          uid: prometheus
+        editorMode: code
+        expr: increase(hanmaum_prod_backend_unattributed_errors_total{job="azure-prod"}[5m])
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        range: false
+        refId: A
+      refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+    - datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: $A >= 5
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: B
+        type: math
+      refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+    execErrState: Error
+    for: 1m
+    isPaused: false
+    keepFiringFor: 2m
+    labels:
+      environment: production
+      location: azure
+      monitoring_scope: azure-prod-local
+      service: dn-backend
+      severity: warning
+      team: hanmaum
+    noDataState: OK
+    title: Azure PROD Backendfehler ohne HTTP-Zuordnung gehäuft
+    uid: azure-prod-backend-error-burst
+  - annotations:
+      summary: Azure PROD Fehlerübertragung gestört
+      description: Sichere Fehlerübersicht und Versandstatus prüfen. Keine automatischen
+        Neustarts/Löschungen. Anfragedetails über Request-ID korrelieren; Rohtexte
+        sind absichtlich ausgeschlossen.
+    condition: B
+    data:
+    - datasourceUid: prometheus
+      model:
+        datasource:
+          type: prometheus
+          uid: prometheus
+        editorMode: code
+        expr: hanmaum_prod_log_shipping_enabled{job="azure-prod"} * (1 - hanmaum_prod_log_shipping_success{job="azure-prod"})
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        range: false
+        refId: A
+      refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+    - datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: $A > 0
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: B
+        type: math
+      refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+    execErrState: Error
+    for: 2m
+    isPaused: false
+    keepFiringFor: 2m
+    labels:
+      environment: production
+      location: azure
+      monitoring_scope: azure-prod-local
+      service: dn-backend
+      severity: critical
+      team: hanmaum
+    noDataState: Alerting
+    title: Azure PROD Fehlerübertragung gestört
+    uid: azure-prod-error-shipping-failed
+  - annotations:
+      summary: Azure PROD Fehlerübertragung seit fünf Minuten unbestätigt
+      description: Sichere Fehlerübersicht und Versandstatus prüfen. Keine automatischen
+        Neustarts/Löschungen. Anfragedetails über Request-ID korrelieren; Rohtexte
+        sind absichtlich ausgeschlossen.
+    condition: B
+    data:
+    - datasourceUid: prometheus
+      model:
+        datasource:
+          type: prometheus
+          uid: prometheus
+        editorMode: code
+        expr: hanmaum_prod_log_shipping_enabled{job="azure-prod"} * (time() - hanmaum_prod_log_shipping_last_success_timestamp_seconds{job="azure-prod"})
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        range: false
+        refId: A
+      refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+    - datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: $A > 300
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: B
+        type: math
+      refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+    execErrState: Error
+    for: 2m
+    isPaused: false
+    keepFiringFor: 2m
+    labels:
+      environment: production
+      location: azure
+      monitoring_scope: azure-prod-local
+      service: dn-backend
+      severity: critical
+      team: hanmaum
+    noDataState: Alerting
+    title: Azure PROD Fehlerübertragung seit fünf Minuten unbestätigt
+    uid: azure-prod-error-shipping-stale
+  - annotations:
+      summary: Azure PROD Fehlerdiagnostik durch Mengenlimit unvollständig
+      description: Sichere Fehlerübersicht und Versandstatus prüfen. Keine automatischen
+        Neustarts/Löschungen. Anfragedetails über Request-ID korrelieren; Rohtexte
+        sind absichtlich ausgeschlossen.
+    condition: B
+    data:
+    - datasourceUid: prometheus
+      model:
+        datasource:
+          type: prometheus
+          uid: prometheus
+        editorMode: code
+        expr: increase(hanmaum_prod_log_shipping_dropped_total{job="azure-prod"}[10m])
+          + increase(hanmaum_prod_log_shipping_truncated_total{job="azure-prod"}[10m])
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        range: false
+        refId: A
+      refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+    - datasourceUid: __expr__
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: $A > 0
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: B
+        type: math
+      refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+    execErrState: Error
+    for: 0s
+    isPaused: false
+    keepFiringFor: 2m
+    labels:
+      environment: production
+      location: azure
+      monitoring_scope: azure-prod-local
+      service: dn-backend
+      severity: critical
+      team: hanmaum
+    noDataState: OK
+    title: Azure PROD Fehlerdiagnostik durch Mengenlimit unvollständig
+    uid: azure-prod-error-shipping-loss

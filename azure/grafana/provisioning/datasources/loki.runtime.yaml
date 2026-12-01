@@ -1,0 +1,3 @@
+# Mountpoint only: the protected server-side datasource file overlays this file.
+apiVersion: 1
+datasources: []

@@ -66,6 +66,15 @@ ALERT_RULES="$(docker exec "${CONTAINER_NAME}" wget -qO- \
   http://localhost:3000/api/v1/provisioning/alert-rules)"
 
 EXPECTED_RULE_UIDS=(
+  azure-prod-scrape-down
+  azure-prod-collector-failed
+  azure-prod-metrics-stale
+  azure-prod-disk-warning
+  azure-prod-disk-critical
+  azure-prod-memory-high
+  azure-prod-container-down
+  azure-prod-backup-failed
+  azure-prod-backup-overdue
   critical-container-missing
   dn-cleanup-job-failure
   dn-fcm-high-failure-rate

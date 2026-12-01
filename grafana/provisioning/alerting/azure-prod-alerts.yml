@@ -1,0 +1,457 @@
+apiVersion: 1
+groups:
+- orgId: 1
+  name: Azure PROD
+  folder: Observability Alerts
+  interval: 1m
+  rules:
+  - uid: azure-prod-scrape-down
+    title: Azure PROD Metrik-Ziel nicht erreichbar
+    condition: B
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 300
+        to: 0
+      model:
+        datasource:
+          type: prometheus
+          uid: prometheus
+        editorMode: code
+        expr: up{job="azure-prod"}
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        range: false
+        refId: A
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: $A < 1
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: B
+        type: math
+    noDataState: Alerting
+    execErrState: Error
+    for: 2m
+    keepFiringFor: 2m
+    annotations:
+      summary: Azure PROD Metrik-Ziel nicht erreichbar
+      description: Private Azure-PROD-Messung prüfen. Für Dateisystem/Container Labels
+        beachten. Keine automatischen Neustarts oder Löschungen.
+    labels:
+      severity: critical
+      service: azure-prod
+      environment: production
+      location: azure
+      team: hanmaum
+      monitoring_scope: azure-prod-infra
+    isPaused: false
+  - uid: azure-prod-collector-failed
+    title: Azure PROD Collector fehlgeschlagen
+    condition: B
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 300
+        to: 0
+      model:
+        datasource:
+          type: prometheus
+          uid: prometheus
+        editorMode: code
+        expr: hanmaum_prod_collection_success{job="azure-prod"}
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        range: false
+        refId: A
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: $A < 1
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: B
+        type: math
+    noDataState: Alerting
+    execErrState: Error
+    for: 2m
+    keepFiringFor: 2m
+    annotations:
+      summary: Azure PROD Collector fehlgeschlagen
+      description: Private Azure-PROD-Messung prüfen. Für Dateisystem/Container Labels
+        beachten. Keine automatischen Neustarts oder Löschungen.
+    labels:
+      severity: critical
+      service: azure-prod
+      environment: production
+      location: azure
+      team: hanmaum
+      monitoring_scope: azure-prod-infra
+    isPaused: false
+  - uid: azure-prod-metrics-stale
+    title: Azure PROD Metriken veraltet
+    condition: B
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 300
+        to: 0
+      model:
+        datasource:
+          type: prometheus
+          uid: prometheus
+        editorMode: code
+        expr: time() - hanmaum_prod_collected_timestamp_seconds{job="azure-prod"}
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        range: false
+        refId: A
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: $A > 180
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: B
+        type: math
+    noDataState: Alerting
+    execErrState: Error
+    for: 2m
+    keepFiringFor: 2m
+    annotations:
+      summary: Azure PROD Metriken veraltet
+      description: Private Azure-PROD-Messung prüfen. Für Dateisystem/Container Labels
+        beachten. Keine automatischen Neustarts oder Löschungen.
+    labels:
+      severity: critical
+      service: azure-prod
+      environment: production
+      location: azure
+      team: hanmaum
+      monitoring_scope: azure-prod-infra
+    isPaused: false
+  - uid: azure-prod-disk-warning
+    title: Azure PROD Dateisystem über 80 Prozent
+    condition: B
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 300
+        to: 0
+      model:
+        datasource:
+          type: prometheus
+          uid: prometheus
+        editorMode: code
+        expr: hanmaum_prod_filesystem_used_ratio{job="azure-prod"}
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        range: false
+        refId: A
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: $A > 0.8
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: B
+        type: math
+    noDataState: Alerting
+    execErrState: Error
+    for: 2m
+    keepFiringFor: 2m
+    annotations:
+      summary: Azure PROD Dateisystem über 80 Prozent
+      description: Private Azure-PROD-Messung prüfen. Für Dateisystem/Container Labels
+        beachten. Keine automatischen Neustarts oder Löschungen.
+    labels:
+      severity: warning
+      service: azure-prod
+      environment: production
+      location: azure
+      team: hanmaum
+      monitoring_scope: azure-prod-infra
+    isPaused: true
+  - uid: azure-prod-disk-critical
+    title: Azure PROD Dateisystem über 90 Prozent
+    condition: B
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 300
+        to: 0
+      model:
+        datasource:
+          type: prometheus
+          uid: prometheus
+        editorMode: code
+        expr: hanmaum_prod_filesystem_used_ratio{job="azure-prod"}
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        range: false
+        refId: A
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: $A > 0.9
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: B
+        type: math
+    noDataState: Alerting
+    execErrState: Error
+    for: 2m
+    keepFiringFor: 2m
+    annotations:
+      summary: Azure PROD Dateisystem über 90 Prozent
+      description: Private Azure-PROD-Messung prüfen. Für Dateisystem/Container Labels
+        beachten. Keine automatischen Neustarts oder Löschungen.
+    labels:
+      severity: critical
+      service: azure-prod
+      environment: production
+      location: azure
+      team: hanmaum
+      monitoring_scope: azure-prod-infra
+    isPaused: true
+  - uid: azure-prod-memory-high
+    title: Azure PROD RAM über 90 Prozent
+    condition: B
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 300
+        to: 0
+      model:
+        datasource:
+          type: prometheus
+          uid: prometheus
+        editorMode: code
+        expr: hanmaum_prod_memory_used_ratio{job="azure-prod"}
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        range: false
+        refId: A
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: $A > 0.9
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: B
+        type: math
+    noDataState: Alerting
+    execErrState: Error
+    for: 2m
+    keepFiringFor: 2m
+    annotations:
+      summary: Azure PROD RAM über 90 Prozent
+      description: Private Azure-PROD-Messung prüfen. Für Dateisystem/Container Labels
+        beachten. Keine automatischen Neustarts oder Löschungen.
+    labels:
+      severity: warning
+      service: azure-prod
+      environment: production
+      location: azure
+      team: hanmaum
+      monitoring_scope: azure-prod-infra
+    isPaused: true
+  - uid: azure-prod-container-down
+    title: Azure PROD Kerncontainer nicht bereit
+    condition: B
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 300
+        to: 0
+      model:
+        datasource:
+          type: prometheus
+          uid: prometheus
+        editorMode: code
+        expr: hanmaum_prod_container_up{job="azure-prod"}
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        range: false
+        refId: A
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: $A < 1
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: B
+        type: math
+    noDataState: Alerting
+    execErrState: Error
+    for: 2m
+    keepFiringFor: 2m
+    annotations:
+      summary: Azure PROD Kerncontainer nicht bereit
+      description: Private Azure-PROD-Messung prüfen. Für Dateisystem/Container Labels
+        beachten. Keine automatischen Neustarts oder Löschungen.
+    labels:
+      severity: critical
+      service: azure-prod
+      environment: production
+      location: azure
+      team: hanmaum
+      monitoring_scope: azure-prod-infra
+    isPaused: false
+  - uid: azure-prod-backup-failed
+    title: Azure PROD Backupversuch fehlgeschlagen
+    condition: B
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 300
+        to: 0
+      model:
+        datasource:
+          type: prometheus
+          uid: prometheus
+        editorMode: code
+        expr: hanmaum_prod_backup_last_attempt_success{job="azure-prod"}
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        range: false
+        refId: A
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: $A < 1
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: B
+        type: math
+    noDataState: Alerting
+    execErrState: Error
+    for: 2m
+    keepFiringFor: 2m
+    annotations:
+      summary: Azure PROD Backupversuch fehlgeschlagen
+      description: Private Azure-PROD-Messung prüfen. Für Dateisystem/Container Labels
+        beachten. Keine automatischen Neustarts oder Löschungen.
+    labels:
+      severity: critical
+      service: azure-prod
+      environment: production
+      location: azure
+      team: hanmaum
+      monitoring_scope: azure-prod-infra
+    isPaused: true
+  - uid: azure-prod-backup-overdue
+    title: Azure PROD Nachtbackup überfällig
+    condition: B
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      relativeTimeRange:
+        from: 300
+        to: 0
+      model:
+        datasource:
+          type: prometheus
+          uid: prometheus
+        editorMode: code
+        expr: time() - hanmaum_prod_backup_deadline_timestamp_seconds{job="azure-prod"}
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        range: false
+        refId: A
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: $A > 0
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: B
+        type: math
+    noDataState: Alerting
+    execErrState: Error
+    for: 2m
+    keepFiringFor: 2m
+    annotations:
+      summary: Azure PROD Nachtbackup überfällig
+      description: Private Azure-PROD-Messung prüfen. Für Dateisystem/Container Labels
+        beachten. Keine automatischen Neustarts oder Löschungen.
+    labels:
+      severity: critical
+      service: azure-prod
+      environment: production
+      location: azure
+      team: hanmaum
+      monitoring_scope: azure-prod-infra
+    isPaused: true
