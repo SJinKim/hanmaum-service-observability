@@ -154,8 +154,8 @@ Loki-verify, Alloy-fmt/validate, Promtool und Compose müssen ebenfalls bestehen
    Datenquellen einschließlich der leeren loki.runtime.yaml aus azure/grafana
    bereitstellen. Dateien mit dem freigegebenen Commit vergleichen. Der
    Aktivierungshelfer aktualisiert diese Dateien nicht. Vor jedem Aufruf von deploy-azure-grafana.py
-   auch smtp-password und alerting-contacts.json vor dem ersten Start als
-   private Dateien (UID 472, 0400) provisionieren. Keine Leerdateien verwenden.
+   prüfen, dass smtp-password und alerting-contacts.json als nicht leere
+   private Dateien (UID 472, 0400) vorhanden sind.
 2. Nach dem Start die Dashboard-UID azure-prod-backend-errors und loki-prod
    per Grafana-API prüfen. Verfügbarkeit von gap_total, state_error und beiden
    Fehlerzählern vor Alarmaktivierung bestätigen. Ein Anstieg der Zähler wird

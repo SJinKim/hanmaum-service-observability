@@ -218,11 +218,16 @@ class OperatorGuards(unittest.TestCase):
                     response.read.side_effect = [rules(True), b"", rules(False)]
                     module.cutover(dict(params, action="restore"))
                     self.assertFalse(receipt.exists())
-            receipt.write_text("stale")
-            response.read.side_effect = [rules(True, 3), b"", rules(False, 3)]
-            with self.assertRaisesRegex(module.CutoverError, "status unverified"):
+            for result in (
+                [rules(True, 3), b"", rules(False, 3)],
+                [rules(True), b"", rules(False, foreign=True)],
+                [rules(True), OSError("test")],
+            ):
+                receipt.write_text("stale")
+                response.read.side_effect = result
+                with self.assertRaisesRegex(module.CutoverError, "status unverified"):
+                    module.cutover(dict(params, action="restore"))
+                self.assertFalse(receipt.exists())
+                response.read.side_effect = [rules(True), b"", rules(False)]
                 module.cutover(dict(params, action="restore"))
-            self.assertFalse(receipt.exists())
-            response.read.side_effect = [rules(True), b"", rules(False)]
-            module.cutover(dict(params, action="restore"))
-            self.assertFalse(receipt.exists())
+                self.assertFalse(receipt.exists())
