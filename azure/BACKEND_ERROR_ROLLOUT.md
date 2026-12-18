@@ -116,3 +116,34 @@ synthetische Logs vor/nach auth-Umstellung auf demselben Docker-Volume.
 `python3 scripts/validate-azure-grafana-alerting.py` lädt alle zehn Regeln und
 beide Kontaktintegrationen in isoliertem Grafana ohne externen Versand.
 Loki-verify, Alloy-fmt/validate, Promtool und Compose müssen ebenfalls bestehen.
+
+## Verbindliche Vorprüfungen für HDN-400
+
+- Den zentralen Azure-Scrape aus der versionierten prometheus/prometheus.yml verwenden.
+  Vor dem Reload die geschützte Passwortdatei provisionieren und den Inhalt des
+  Dateimounts mit dem freigegebenen Stand vergleichen. Bei abweichendem Inode
+  den Reload abbrechen und die Mount-Aktualisierung separat planen.
+- Die Grafana-Hilfsprogramme zusammen mit operator_guard.py installieren.
+  Pro Entschlüsselung einen eigenen temporären Schlüssel unter
+  /run/hanmaum-monitoring/grafana-transport.key bereitstellen (root, 0600,
+  Verzeichnis 0700, tmpfs). Der Helfer verbraucht ihn auch bei Entschlüsselungsfehlern.
+  Nach Abbruch vor der Entschlüsselung oder Prozessabbruch den Schlüssel im
+  Operator-Cleanup entfernen. Frühere persistente Transportkeys nach Inventur
+  widerrufen und entfernen. Reader-Datei vorab als UID 472, Modus 0400 bereitstellen.
+- Vor der Umstellung die laufenden Regeln sichern. Erst nach beiden bestätigten
+  Zustelltests den geprüften Regelstand ausrollen und die Neuladung verifizieren.
+  Bei Abweichung den gesicherten Stand wieder bereitstellen und erneut laden.
+  Kein Hilfsskript darf die zentrale versionierte Regeldatei überschreiben.
+- Bei jedem Rückbau vor einer Änderung des Tenantmodus den gestoppten Shipper
+  und die gesperrte Writer-Route nachweisen. Ein Restore mit deaktivierter
+  Authentifizierung würde weitere PROD-Schreibvorgänge dem Legacy-Tenant mit
+  30 Tagen Aufbewahrung zuordnen. Nach PROD-Writes den Tenantmodus beibehalten.
+- Der Single-Node-Ring verwendet Loopback. Nach Neustart Ring und Readiness prüfen.
+  Loki bei Wartung mindestens 60 Sekunden zum Herunterfahren lassen.
+- Formatfehler und fehlende erwartete Reihen laufen über den Versandfehleralarm.
+  Lücken, verworfene und gekürzte Einträge lösen einzeln den Verlustalarm aus.
+  Die Queue-Tiefe dient der Diagnose. Ein kurzfristiger Puffer ist erwartbar,
+  dauerhafter Versandstillstand wird über die Bestätigungsfrist überwacht.
+- Die isolierten Tests prüfen PromQL und Schwellen aus den provisionierten
+  Grafana-Regeln mit promtool. Grafana-Zustandswechsel, Kontaktzustellung und
+  echte Gateway-Isolation zusätzlich mit dem synthetischen Ende-zu-Ende-Test abnehmen.

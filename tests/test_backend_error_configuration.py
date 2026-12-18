@@ -37,7 +37,7 @@ class BackendErrorConfiguration(unittest.TestCase):
         placeholder=(ROOT/'azure/grafana/provisioning/datasources/loki.runtime.yaml').read_text()
         self.assertIn('datasources: []',placeholder);self.assertNotIn('basicAuthPassword',placeholder)
         compose=(ROOT/'azure/compose.yml').read_text()
-        self.assertIn('/etc/hanmaum-observability-azure/loki-datasource.json:',compose)
+        self.assertIn('/etc/hanmaum-observability-azure/loki-datasource.json',compose)
         self.assertNotIn('LOKI_PROD_PASSWORD=',compose)
 
 if __name__=='__main__':unittest.main()

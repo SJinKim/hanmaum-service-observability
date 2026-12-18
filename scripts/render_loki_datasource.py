@@ -6,6 +6,6 @@ def render(reader_password):
         'name': 'Azure PROD Logs', 'uid': 'loki-prod', 'type': 'loki', 'access': 'proxy',
         'url': 'https://grafana.graceops.de/azure-prod-logs', 'isDefault': False,
         'editable': False, 'basicAuth': True, 'basicAuthUser': 'azure-prod-reader',
-        'secureJsonData': {'basicAuthPassword': reader_password},
+        'secureJsonData': {'basicAuthPassword': reader_password.replace('$', '$$')},
         'jsonData': {'maxLines': 200, 'timeout': 30, 'httpMethod': 'GET'},
     }]}

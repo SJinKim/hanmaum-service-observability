@@ -5,3 +5,7 @@ overrides:
     ingestion_burst_size_mb: 1
     max_query_length: 168h
     max_entries_limit_per_query: 1000
+    max_query_lookback: 168h
+    max_global_streams_per_user: 10
+    max_line_size: 64KB
+    max_label_names_per_series: 3

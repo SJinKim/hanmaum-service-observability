@@ -89,6 +89,29 @@ class LokiTenantMigration(unittest.TestCase):
                 self.assertEqual(204, request('/loki/api/v1/push', 'azure-prod', payload('prod'))[0])
                 self.assertTrue(query('prod', 'azure-prod'))
                 self.assertEqual([], query('prod', 'fake'))
+                # Prove the override is active on the running tenant, not just valid YAML.
+                excessive = payload('excess')
+                excessive['streams'][0]['stream'].update(service_name='test', a='1', b='2', c='3', d='4')
+                self.assertEqual(400, request('/loki/api/v1/push', 'azure-prod', excessive)[0])
+                self.assertEqual(204, request('/loki/api/v1/push', 'fake', excessive)[0])
+                self.assertRegex(request('/config', 'azure-prod')[1], r'retention_enabled: true')
+
+                dashboard = json.loads((ROOT / 'azure/grafana/dashboards/backend-errors.json').read_text())
+                labels = dict(service_name='dn-backend', environment='production', location='azure')
+                event = dict(request_id=suffix, exception_type='java.io.IOException',
+                             http_status=503, http_method='GET', route_template='/test')
+                stream = dict(stream=labels, values=[[str(time.time_ns()), json.dumps(event)]])
+                self.assertEqual(204, request('/loki/api/v1/push', 'azure-prod', {'streams':[stream]})[0])
+                for panel in dashboard['panels']:
+                    if panel.get('datasource', {}).get('uid') != 'loki-prod':
+                        continue
+                    target = panel['targets'][0]
+                    route = 'query' if target['queryType'] == 'instant' else 'query_range'
+                    for value in (suffix, '', r'"\ |~ ".*'):
+                        expr = target['expr'].replace('${request_id:json}', json.dumps(value)).replace('$__range', '5m')
+                        status, body = request('/loki/api/v1/' + route + '?' + urlencode({'query':expr}), 'azure-prod')
+                        self.assertEqual(200, status, body)
+                        self.assertEqual(value in (suffix, ''), bool(json.loads(body)['data']['result']), expr)
             finally:
                 for identifier in reversed(containers):
                     subprocess.run(['docker', 'rm', '-f', identifier], capture_output=True)

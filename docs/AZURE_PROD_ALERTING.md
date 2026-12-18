@@ -1,5 +1,10 @@
 # Azure-Grafana: aktive Alarme und externe Ausfallsicherung
 
+**HDN-400** ergänzt fünf Diagnosealarme zu den fünf lokalen Betriebsregeln.
+Die zehn Regeln sind für die isolierte Validierung vorgesehen. Historische
+Live-Nachweise unten gelten nur für den damaligen Stand. Maßgeblich ist das
+[Rollout-Runbook](../azure/BACKEND_ERROR_ROLLOUT.md).
+
 ## Aktueller Auftrag / 24.11.2026
 
 Jin beauftragt erreichbares, fertig vorbereitetes Azure-Grafana einschließlich
@@ -65,7 +70,7 @@ muss. Geheimnisse nicht in Provisionierungs-Exporte oder Screenshots übernehmen
 
 ## Validierung und Rückweg
 
-Neun lokale Tests, fünf Metriktests und ein isolierter Grafana-Test prüfen
+Die damaligen lokalen Tests und ein isolierter Grafana-Test prüfen
 Ressourcen-/Netzgrenzen, fünf aktive Regeln, Empfänger und Routing. Der funktionale
 Validator hat kein Netz; er kann keine Testnachrichten nach außen schicken.
 Live: Anmeldung im Browser, fünf Regeln sichtbar, beide Integrationstests

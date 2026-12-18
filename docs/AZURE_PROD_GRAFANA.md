@@ -1,5 +1,10 @@
 # Eigener Azure-PROD-Zugang
 
+**HDN-400** ergänzt fünf Diagnosealarme zu den fünf lokalen Betriebsregeln.
+Die zehn Regeln sind für die isolierte Validierung vorgesehen. Historische
+Live-Nachweise unten gelten nur für den damaligen Stand. Maßgeblich ist das
+[Rollout-Runbook](../azure/BACKEND_ERROR_ROLLOUT.md).
+
 Aktuelle Fortschreibung 24.11.2026: Jin beauftragt nun auch Alarme direkt auf
 Azure. Fünf Regeln und beide Benachrichtigungskanäle sind aktiviert, vier externe
 Sicherheitsregeln bleiben auf Hetzner. Siehe [aktueller Alarmbetrieb](AZURE_PROD_ALERTING.md).
@@ -31,7 +36,7 @@ Bei VM-Ausfall ist auch das lokale Dashboard nicht verfügbar. Externe
 
 ## Kapazität und Abwägung
 
-Vorprüfung: 10,46 GiB frei, 82,8 % Systemdisk belegt, etwa 21 % RAM genutzt.
+Aktuelle Ressourcen vor jedem Rollout erneut prüfen.
 RAM-Limits: Grafana 384 MiB, Prometheus 256 MiB, Exporter 64 MiB, zusammen
 704 MiB. CPU-Limits zusammen 0,85 Kerne, keine reservierten Kerne. Limits
 schützen andere Dienste, können bei komplexen Abfragen aber Grafana verlangsamen
@@ -47,7 +52,7 @@ Kein bezahltes SKU neu; bestehende VM und Datenträger werden zusätzlich genutz
 
 ## Zugang, Daten und Wiederherstellung
 
-Eigener zufälliger Bootstrap-Administrator `admin.prod`, Passwort und dauerhafter
+Eigener zufälliger Bootstrap-Administrator, Passwort und dauerhafter
 Grafana-Secret-Key nur in geschützten Dateien. Auf die VM ausschließlich als
 RSA-OAEP-verschlüsselter Transport; keine Klartextsecrets in Run-Command-Aufrufen,
 Compose-Umgebung, Git oder Ausgaben. Kein Kopieren des Gmail-App-Passworts.
@@ -77,7 +82,7 @@ Alarmierung bleibt dabei aktiv. Keine automatische Löschroutine.
 Drei neue Container gestartet, Grafana und Prometheus healthy, Textfile-Metriken
 lesbar, lokales Scrape-Target up, provisioniertes Dashboard per authentifizierter
 API nachgewiesen. Alle 20 vorherigen Container mit unverändertem Startzeitpunkt
-weiter aktiv. Nach Pull 8,62 GiB frei, Systemdisk 85,8 %. Keine Disks vergrößert,
+weiter aktiv. Keine Disks vergrößert,
 VMs oder Azure-SKUs angelegt. Lokale Isolationstests (fünf neue plus vier bestehende)
 bestanden; Compose und promtool erfolgreich geprüft.
 
@@ -90,6 +95,4 @@ IP bestanden; `/login` HTTP 200, `/api/search` ohne Anmeldung 401, `/metrics` un
 Kein TLS-Bypass; `curl --resolve` wurde ausschließlich benutzt, um den noch
 negativen lokalen DNS-Cache zu umgehen. Lokaler Cache-Flush durch Jin angefragt,
 weil nichtinteraktives sudo nicht verfügbar ist; keine DNS-/VPN-Umstellung.
-Bootstrap-Zugang nur lokal in `~/.config/hanmaum/grafana-azure/grafana-prod-admin.json`
-(0600), Login-Datei ohne Secret-Key unter `grafana-prod-login.txt` im selben
-Verzeichnis. Keinen Passwortwert in diese Dokumentation übernehmen.
+Bootstrap-Zugang ausschließlich im privaten Zugangsspeicher aufbewahren.

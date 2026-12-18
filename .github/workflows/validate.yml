@@ -29,7 +29,10 @@ jobs:
             --project-name hanmaum-observability \
             -f docker-compose.yml \
             config -q
-          find grafana/dashboards prometheus/targets -name '*.json' \
+          GRAFANA_SMTP_PASSWORD_FILE=/run/validation/smtp-password docker compose \
+            --env-file .env -f docker-compose.yml -f docker-compose.smtp.yml config -q
+          docker compose -f azure/compose.yml config -q
+          find azure/grafana/dashboards grafana/dashboards prometheus/targets -name '*.json' \
             -print0 | xargs -0 -n1 jq empty
 
       - name: Validate Prometheus configuration

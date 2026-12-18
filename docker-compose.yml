@@ -49,11 +49,11 @@ services:
   loki:
     image: grafana/loki:3.7.3
     container_name: hanmaum-loki
+    stop_grace_period: 60s
     restart: unless-stopped
     command: -config.file=/etc/loki/config.yml
     volumes:
-      - ./loki/config.yml:/etc/loki/config.yml:ro
-      - ./loki/overrides.yml:/etc/loki/overrides.yml:ro
+      - ./loki:/etc/loki:ro
       - loki_data:/loki
     labels:
       observability.logs.enabled: "true"

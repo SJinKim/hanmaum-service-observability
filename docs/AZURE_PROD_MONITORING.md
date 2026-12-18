@@ -1,5 +1,10 @@
 # Azure PROD in der vorhandenen Observability-Plattform
 
+**HDN-400** ergänzt fünf Diagnosealarme zu den fünf lokalen Betriebsregeln.
+Die zehn Regeln sind für die isolierte Validierung vorgesehen. Historische
+Live-Nachweise unten gelten nur für den damaligen Stand. Maßgeblich ist das
+[Rollout-Runbook](../azure/BACKEND_ERROR_ROLLOUT.md).
+
 ## Auftrag / Plan 23.11.2026
 
 Jin beauftragt kostenlose PROD-Alarmierung, bevorzugt bestehendes Grafana und
