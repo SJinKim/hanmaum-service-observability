@@ -126,7 +126,7 @@ groups:
           type: prometheus
           uid: prometheus
         editorMode: code
-        expr: (hanmaum_prod_log_shipping_enabled{job="azure-prod"} * (1 - hanmaum_prod_log_shipping_success{job="azure-prod"}) + hanmaum_prod_log_shipping_format_error{job="azure-prod"} + hanmaum_prod_log_shipping_state_error{job="azure-prod"} + (1 - up{job="azure-prod"})) and hanmaum_prod_log_shipping_gap_total{job="azure-prod"} and hanmaum_prod_log_shipping_queue_depth{job="azure-prod"} and hanmaum_prod_log_shipping_dropped_total{job="azure-prod"} and hanmaum_prod_log_shipping_truncated_total{job="azure-prod"}
+        expr: (hanmaum_prod_log_shipping_enabled{job="azure-prod"} * (1 - hanmaum_prod_log_shipping_success{job="azure-prod"}) + hanmaum_prod_log_shipping_format_error{job="azure-prod"} + hanmaum_prod_log_shipping_state_error{job="azure-prod"} + (1 - up{job="azure-prod"})) and hanmaum_prod_backend_http_5xx_total{job="azure-prod"} and hanmaum_prod_backend_unattributed_errors_total{job="azure-prod"} and hanmaum_prod_log_shipping_gap_total{job="azure-prod"} and hanmaum_prod_log_shipping_queue_depth{job="azure-prod"} and hanmaum_prod_log_shipping_dropped_total{job="azure-prod"} and hanmaum_prod_log_shipping_truncated_total{job="azure-prod"}
         instant: true
         intervalMs: 1000
         maxDataPoints: 43200
@@ -219,8 +219,8 @@ groups:
     uid: azure-prod-error-shipping-stale
   - annotations:
       __dashboardUid__: azure-prod-backend-errors
-      __panelId__: "11"
-      summary: Azure PROD Fehlerdiagnostik durch Mengenlimit unvollständig
+      __panelId__: "18"
+      summary: Azure PROD Fehlerdiagnostik durch Lücken oder Mengenlimit unvollständig
       description: Sichere Fehlerübersicht und Versandstatus prüfen. Keine automatischen
         Neustarts/Löschungen. Anfragedetails über Request-ID korrelieren; Rohtexte
         sind absichtlich ausgeschlossen.
@@ -268,5 +268,5 @@ groups:
       severity: critical
       team: hanmaum
     noDataState: OK
-    title: Azure PROD Fehlerdiagnostik durch Mengenlimit unvollständig
+    title: Azure PROD Fehlerdiagnostik durch Lücken oder Mengenlimit unvollständig
     uid: azure-prod-error-shipping-loss

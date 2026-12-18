@@ -10,10 +10,10 @@ from pathlib import Path
 
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+
 def require(condition, message="Operator precondition failed"):
     if not condition:
         raise RuntimeError(message)
-
 
 
 MOVED = {
@@ -34,18 +34,49 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
+class CutoverError(RuntimeError):
+    """Fixed operator-facing messages without request or response data."""
+
+
+def prepare_rollback(payload):
+    """Run before the operator deploys the reviewed candidate."""
+    original = SOURCE.read_bytes()
+    digest = hashlib.sha256(original).hexdigest()
+    if digest != payload["rollback_sha256"]:
+        raise CutoverError("Rollback source drift; no snapshot taken")
+    backup = STATE / (digest + ".before.yml")
+    if backup.exists():
+        if backup.read_bytes() != original:
+            raise CutoverError("Rollback snapshot corrupted")
+        return
+    with backup.open("xb") as stream:
+        stream.write(original)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
 def cutover(payload):
     os.umask(0o077)
     STATE.mkdir(parents=True, exist_ok=True, mode=0o700)
-    require(
-        payload["email_test_success"] is True
-        and payload["discord_test_success"] is True
-    )
-    original = SOURCE.read_bytes()
-    require(
-        hashlib.sha256(original).hexdigest() == payload["before_sha256"],
-        "External source drift; no overwrite",
-    )
+    action = payload.get("action", "activate")
+    if action == "prepare":
+        return prepare_rollback(payload)
+    require(action in {"activate", "restore"})
+    if action == "activate":
+        require(
+            payload["email_test_success"] is True
+            and payload["discord_test_success"] is True
+        )
+    digest = payload["rollback_sha256"]
+    if len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+        raise CutoverError("Invalid rollback digest; no reload")
+    backup = (STATE / (digest + ".before.yml")).read_bytes()
+    if hashlib.sha256(backup).hexdigest() != digest:
+        raise CutoverError("Invalid rollback snapshot; no reload")
+    # Only the operator deploys versioned sources, including on rollback.
+    expected = backup if action == "restore" else payload["candidate"].encode()
+    if SOURCE.read_bytes() != expected:
+        raise CutoverError("Deploy matching reviewed rule file first; no reload")
     grafana = json.loads(
         subprocess.check_output(["docker", "inspect", "hanmaum-grafana"])
     )[0]
@@ -77,17 +108,15 @@ def cutover(payload):
 
     before = {r["uid"]: r for r in api("/api/v1/provisioning/alert-rules")}
     require(MOVED <= set(before))
-    (STATE / "rules.before.json").write_text(json.dumps(before))
-    (STATE / "azure-rules.before.yml").write_bytes(original)
+    if SOURCE.read_bytes() != expected:
+        raise CutoverError("Rule file changed during preflight; no reload")
     try:
-        if original.decode() != payload["candidate"]:
-            raise RuntimeError("Deploy reviewed rule file first")
         api("/api/admin/provisioning/alerting/reload", "POST")
         after = {r["uid"]: r for r in api("/api/v1/provisioning/alert-rules")}
         require(set(before) == set(after))
         for uid, rule in after.items():
             if uid in MOVED:
-                require(rule["isPaused"] is True)
+                require(rule["isPaused"] is (action == "activate"))
             else:
                 for field in [
                     "data",
@@ -107,11 +136,14 @@ def cutover(payload):
             for uid, r in after.items()
             if uid.startswith("azure-prod-") and not r["isPaused"]
         ]
-        require(len(external) == 4)
+        require(len(external) == (4 if action == "activate" else 9))
     except Exception:
-        raise RuntimeError(
-            "Cutover unverified; restore previous reviewed rules and reload"
+        raise CutoverError(
+            "Reload attempted, status unverified; check active rules and use verified rollback"
         ) from None
+    if action == "restore":
+        print("Previous external rules reloaded and verified")
+        return
     result = {
         "migrated_external_rules_paused": 5,
         "external_azure_safety_rules_active": 4,
@@ -127,5 +159,9 @@ if __name__ == "__main__":
 
     try:
         cutover(json.load(sys.stdin))
+    except CutoverError as error:
+        raise SystemExit(str(error)) from None
     except Exception:
-        raise SystemExit("Cutover incomplete; check rule status before retry") from None
+        raise SystemExit(
+            "Preflight failed before reload or receipt unavailable; verify status"
+        ) from None

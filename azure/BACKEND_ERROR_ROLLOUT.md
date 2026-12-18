@@ -147,3 +147,32 @@ Loki-verify, Alloy-fmt/validate, Promtool und Compose müssen ebenfalls bestehen
 - Die isolierten Tests prüfen PromQL und Schwellen aus den provisionierten
   Grafana-Regeln mit promtool. Grafana-Zustandswechsel, Kontaktzustellung und
   echte Gateway-Isolation zusätzlich mit dem synthetischen Ende-zu-Ende-Test abnehmen.
+
+## Dateiübergabe und gesicherter Regelwechsel
+
+1. Vor dem Grafana-Start die geprüften Dashboards, Dashboard-Provider und
+   Datenquellen einschließlich der leeren loki.runtime.yaml aus azure/grafana
+   bereitstellen. Dateien mit dem freigegebenen Commit vergleichen. Der
+   Aktivierungshelfer aktualisiert diese Dateien nicht. Bei einer Neuinstallation
+   auch smtp-password und alerting-contacts.json vor dem ersten Start als
+   private Dateien (UID 472, 0400) provisionieren. Keine Leerdateien verwenden.
+2. Nach dem Start die Dashboard-UID azure-prod-backend-errors und loki-prod
+   per Grafana-API prüfen. Verfügbarkeit von gap_total, state_error und beiden
+   Fehlerzählern vor Alarmaktivierung bestätigen. Ein Anstieg der Zähler wird
+   mit Prometheus increase geschätzt und kann an Fenstergrenzen extrapolieren.
+3. Der nachfolgende Wechsel betrifft nur die erstmalige Verlagerung der fünf
+   aktiven externen Betriebsalarme. Bei bereits erfolgtem Cutover den Iststand
+   prüfen und diese Schritte überspringen. Während des Wechsels andere
+   Provisionierung, automatische Reloads und Neustarts ausschließen.
+4. Vor Auslieferung der pausierten Regeln complete-azure-alert-cutover.py mit
+   action=prepare und rollback_sha256 des separat geprüften aktiven Ausgangsstands
+   über JSON auf stdin ausführen. Die Datei unter STATE/<Hash>.before.yml
+   und ihren Hash prüfen. Nach erfolgreicher lokaler Testzustellung die
+   freigegebene neue Datei bereitstellen. Mit action=activate, demselben
+   rollback_sha256, candidate (exakter neuer Dateiinhalt), email_test_success
+   und discord_test_success (beide true) neu laden und den Beleg kontrollieren.
+5. Bei fehlgeschlagenem Reload zuerst den aktiven Stand prüfen. Zum Rückweg
+   die gesicherte Version über den regulären Deploymentweg wieder bereitstellen,
+   dann action=restore mit demselben rollback_sha256 ausführen. Alle neun
+   externen Regeln müssen aktiv sein. Die fünf lokalen Duplikate anschließend
+   kontrolliert pausieren. Währenddessen Zustellung überwachen.

@@ -6,7 +6,10 @@ from pathlib import Path
 
 
 def check_reader(directory):
-    path = directory / "loki-datasource.json"
+    check_grafana_file(directory / "loki-datasource.json")
+
+
+def check_grafana_file(path):
     info = path.lstat()
     if (
         not stat.S_ISREG(info.st_mode)
@@ -14,7 +17,7 @@ def check_reader(directory):
         or stat.S_IMODE(info.st_mode) != 0o400
         or not info.st_size
     ):
-        raise RuntimeError("Require a nonempty Grafana-owned 0400 reader file")
+        raise RuntimeError("Require a nonempty Grafana-owned 0400 secret file")
 
 
 @contextmanager

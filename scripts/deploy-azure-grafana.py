@@ -11,13 +11,12 @@ from pathlib import Path
 
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from operator_guard import check_reader, transport_key
+from operator_guard import check_reader, check_grafana_file, transport_key
 
 
 def require(condition, message="Operator precondition failed"):
     if not condition:
         raise RuntimeError(message)
-
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -61,7 +60,10 @@ def deploy(payload):
     }
     if not (STATE / "containers.before.json").exists():
         (STATE / "containers.before.json").write_text(json.dumps(before))
-    check_reader(Path("/etc/hanmaum-observability-azure"))
+    secrets = Path("/etc/hanmaum-observability-azure")
+    check_reader(secrets)
+    for name in ("smtp-password", "alerting-contacts.json"):
+        check_grafana_file(secrets / name)
     with transport_key() as key:
         credentials = (
             subprocess.run(

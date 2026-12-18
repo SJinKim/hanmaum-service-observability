@@ -30,13 +30,13 @@ def validate(rules):
     if len(alerts) != 5:
         raise ValueError("Expected five diagnosis rules")
 
-    def case(name, values, start, end, aggregate=False):
+    def case(name, values, start, end, aggregate=False, expect_fire=True):
         series = [
             dict(series=metric + '{job="azure-prod"}', values=samples)
             for metric, samples in values.items()
         ]
         checks = []
-        for minute, firing in [(0, False), (start, True), (end, False)]:
+        for minute, firing in [(0, False), (start, expect_fire), (end, False)]:
             expected = (
                 [{"exp_labels": {} if aggregate else {"job": "azure-prod"}}]
                 if firing
@@ -57,7 +57,10 @@ def validate(rules):
         ("http-5xx-burst", "http_5xx_total"),
         ("backend-error-burst", "unattributed_errors_total"),
     ]:
-        case(name, {"hanmaum_prod_backend_" + counter: "0 6+0x20"}, 2, 10)
+        metric = "hanmaum_prod_backend_" + counter
+        case(name, {metric: "0 5+0x20"}, 2, 10)
+        for pattern in ("0 4+0x20", "12 0+0x20"):
+            case(name, {metric: pattern}, 2, 10, expect_fire=False)
     baseline = {
         prefix + key: "0+0x20"
         for key in (
@@ -69,6 +72,8 @@ def validate(rules):
             "state_error",
         )
     }
+    for name in ("http_5xx_total", "unattributed_errors_total"):
+        baseline["hanmaum_prod_backend_" + name] = "0+0x20"
     baseline.update(
         {"up": "1+0x20", prefix + "enabled": "1+0x20", prefix + "success": "1+0x20"}
     )
