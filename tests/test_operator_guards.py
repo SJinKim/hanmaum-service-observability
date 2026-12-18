@@ -166,11 +166,14 @@ class OperatorGuards(unittest.TestCase):
             ]
         )
 
-        def rules(paused):
+        def rules(paused, count=4, foreign=False):
             return json.dumps(
                 [dict(uid=uid, isPaused=paused) for uid in module.MOVED]
-                + [dict(uid=f"azure-prod-extra-{i}", isPaused=False) for i in range(4)]
-                + [dict(uid="unrelated", isPaused=False)]
+                + [
+                    dict(uid=f"azure-prod-extra-{i}", isPaused=False)
+                    for i in range(count)
+                ]
+                + [dict(uid="unrelated", isPaused=foreign)]
             ).encode()
 
         with (
@@ -183,20 +186,43 @@ class OperatorGuards(unittest.TestCase):
         ):
             response = MagicMock()
             opener.return_value.open.return_value.__enter__.return_value = response
-            response.read.side_effect = [
-                rules(False),
-                b"",
-                rules(True),
-                rules(True),
-                b"",
-                rules(False),
-            ]
             module.SOURCE.write_bytes(b"active")
             module.cutover(dict(params, action="prepare"))
-            module.SOURCE.write_text("paused")
-            module.cutover(params)
-            module.SOURCE.write_bytes(
-                (Path(tmp) / (digest + ".before.yml")).read_bytes()
-            )
+            receipt = Path(tmp) / "receipt.json"
+            backup = Path(tmp) / (digest + ".before.yml")
+            for scenario, attempt in [
+                ("ok", [rules(False), b"", rules(True)]),
+                ("reload failed", [rules(False), OSError("test")]),
+                ("foreign change", [rules(False), b"", rules(True, foreign=True)]),
+                ("unexpected count", [rules(False, 3), b"", rules(True, 3)]),
+            ]:
+                with self.subTest(scenario=scenario):
+                    module.SOURCE.write_text("paused")
+                    receipt.write_text("stale")
+                    response.read.side_effect = attempt
+                    if scenario == "ok":
+                        module.cutover(params)
+                        self.assertEqual(
+                            4,
+                            json.loads(receipt.read_text())[
+                                "external_azure_safety_rules_active"
+                            ],
+                        )
+                    else:
+                        with self.assertRaisesRegex(
+                            module.CutoverError, "status unverified"
+                        ):
+                            module.cutover(params)
+                        self.assertFalse(receipt.exists())
+                    module.SOURCE.write_bytes(backup.read_bytes())
+                    response.read.side_effect = [rules(True), b"", rules(False)]
+                    module.cutover(dict(params, action="restore"))
+                    self.assertFalse(receipt.exists())
+            receipt.write_text("stale")
+            response.read.side_effect = [rules(True, 3), b"", rules(False, 3)]
+            with self.assertRaisesRegex(module.CutoverError, "status unverified"):
+                module.cutover(dict(params, action="restore"))
+            self.assertFalse(receipt.exists())
+            response.read.side_effect = [rules(True), b"", rules(False)]
             module.cutover(dict(params, action="restore"))
-            self.assertEqual(6, opener.return_value.open.call_count)
+            self.assertFalse(receipt.exists())

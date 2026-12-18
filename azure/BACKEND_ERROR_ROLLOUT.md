@@ -153,7 +153,7 @@ Loki-verify, Alloy-fmt/validate, Promtool und Compose müssen ebenfalls bestehen
 1. Vor dem Grafana-Start die geprüften Dashboards, Dashboard-Provider und
    Datenquellen einschließlich der leeren loki.runtime.yaml aus azure/grafana
    bereitstellen. Dateien mit dem freigegebenen Commit vergleichen. Der
-   Aktivierungshelfer aktualisiert diese Dateien nicht. Bei einer Neuinstallation
+   Aktivierungshelfer aktualisiert diese Dateien nicht. Vor jedem Aufruf von deploy-azure-grafana.py
    auch smtp-password und alerting-contacts.json vor dem ersten Start als
    private Dateien (UID 472, 0400) provisionieren. Keine Leerdateien verwenden.
 2. Nach dem Start die Dashboard-UID azure-prod-backend-errors und loki-prod
@@ -175,4 +175,9 @@ Loki-verify, Alloy-fmt/validate, Promtool und Compose müssen ebenfalls bestehen
    die gesicherte Version über den regulären Deploymentweg wieder bereitstellen,
    dann action=restore mit demselben rollback_sha256 ausführen. Alle neun
    externen Regeln müssen aktiv sein. Die fünf lokalen Duplikate anschließend
-   kontrolliert pausieren. Währenddessen Zustellung überwachen.
+   in der lokalen Provisionierung mit isPaused=true bereitstellen und über
+   POST /api/admin/provisioning/alerting/reload in Azure-Grafana neu laden.
+   Über GET /api/v1/provisioning/alert-rules auf beiden Instanzen für jede
+   der fünf UIDs genau eine aktive Regel nachweisen. Währenddessen Zustellung
+   überwachen. Nur der letzte erfolgreiche activate-Lauf schreibt receipt.json.
+   Jeder neue Aufruf entfernt den alten Beleg vor der Prüfung.

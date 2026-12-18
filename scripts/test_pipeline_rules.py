@@ -80,6 +80,7 @@ def validate(rules):
     for key, pattern in [
         ("success", "1 0+0x3 1+0x15"),
         ("format_error", "0 1+0x3 0+0x15"),
+        ("state_error", "0 1+0x3 0+0x15"),
     ]:
         case("error-shipping-failed", {**baseline, prefix + key: pattern}, 3, 10)
     case(

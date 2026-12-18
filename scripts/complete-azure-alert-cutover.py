@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import subprocess
+import tempfile
 from pathlib import Path
 
 
@@ -38,6 +39,15 @@ class CutoverError(RuntimeError):
     """Fixed operator-facing messages without request or response data."""
 
 
+def publish(path, data):
+    """Expose only complete files and never clobber a competing publication."""
+    with tempfile.NamedTemporaryFile(dir=STATE) as stream:
+        stream.write(data)
+        stream.flush()
+        os.fsync(stream.fileno())
+        os.link(stream.name, path)
+
+
 def prepare_rollback(payload):
     """Run before the operator deploys the reviewed candidate."""
     original = SOURCE.read_bytes()
@@ -49,15 +59,14 @@ def prepare_rollback(payload):
         if backup.read_bytes() != original:
             raise CutoverError("Rollback snapshot corrupted")
         return
-    with backup.open("xb") as stream:
-        stream.write(original)
-        stream.flush()
-        os.fsync(stream.fileno())
+    publish(backup, original)
 
 
 def cutover(payload):
     os.umask(0o077)
     STATE.mkdir(parents=True, exist_ok=True, mode=0o700)
+    receipt = STATE / "receipt.json"
+    receipt.unlink(missing_ok=True)
     action = payload.get("action", "activate")
     if action == "prepare":
         return prepare_rollback(payload)
@@ -150,7 +159,7 @@ def cutover(payload):
         "other_rules_preserved": len(after) - 9,
         "container_restarts": 0,
     }
-    (STATE / "receipt.json").write_text(json.dumps(result, indent=2))
+    publish(receipt, json.dumps(result, indent=2).encode())
     print(json.dumps(result))
 
 
