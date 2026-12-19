@@ -395,8 +395,8 @@ groups:
     keepFiringFor: 2m
     annotations:
       summary: Azure PROD Backup fehlgeschlagen oder Status ungültig
-      description: Private Azure-PROD-Messung prüfen. Für Dateisystem/Container Labels
-        beachten. Keine automatischen Neustarts oder Löschungen.
+      description: Bei hanmaum_prod_backup_status_valid gleich 0 zuerst die
+        Statusdatei prüfen. Andernfalls den letzten Backupversuch prüfen.
     labels:
       severity: critical
       service: azure-prod

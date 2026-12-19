@@ -160,7 +160,10 @@ Loki-verify, Alloy-fmt/validate, Promtool und Compose müssen ebenfalls bestehen
    per Grafana-API prüfen. Verfügbarkeit von gap_total, state_error und beiden
    Fehlerzählern vor Alarmaktivierung bestätigen. Ein Anstieg der Zähler wird
    mit Prometheus increase geschätzt und kann an Fenstergrenzen extrapolieren.
-3. Der nachfolgende Wechsel betrifft nur die erstmalige Verlagerung der fünf
+3. Zuerst Azure #5 mit Pausenmetrik prüfen. Auf Hetzner elf Azure-Regeln
+   bereitstellen. Nach dem Wechsel bleiben sechs externe Sicherheitsregeln
+   aktiv, die fünf lokal übernommenen Regeln sind extern pausiert.
+   Der nachfolgende Wechsel betrifft nur die erstmalige Verlagerung der fünf
    aktiven externen Betriebsalarme. Bei bereits erfolgtem Cutover den Iststand
    prüfen und diese Schritte überspringen. Während des Wechsels andere
    Provisionierung, automatische Reloads und Neustarts ausschließen.
@@ -173,7 +176,7 @@ Loki-verify, Alloy-fmt/validate, Promtool und Compose müssen ebenfalls bestehen
    und discord_test_success (beide true) neu laden und den Beleg kontrollieren.
 5. Bei fehlgeschlagenem Reload zuerst den aktiven Stand prüfen. Zum Rückweg
    die gesicherte Version über den regulären Deploymentweg wieder bereitstellen,
-   dann action=restore mit demselben rollback_sha256 ausführen. Alle neun
+   dann action=restore mit demselben rollback_sha256 ausführen. Alle elf
    externen Regeln müssen aktiv sein. Die fünf lokalen Duplikate anschließend
    in der lokalen Provisionierung mit isPaused=true bereitstellen und über
    POST /api/admin/provisioning/alerting/reload in Azure-Grafana neu laden.

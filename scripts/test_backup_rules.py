@@ -14,6 +14,8 @@ def validate_backup(rules, local=False):
         rule = by_uid[uid]
         if rule["isPaused"] != (not local and name in ("backup-failed", "backup-overdue")):
             raise ValueError("Unexpected alert owner: " + uid)
+        if name == 'backup-failed' and rule['noDataState'] != 'Alerting':
+            raise ValueError('Missing backup telemetry must alert')
         query, condition = (row["model"] for row in rule["data"])
         expr = condition["expression"].replace("$A", "(" + query["expr"] + ")")
         if not any(item["alert"] == uid for item in alerts):
@@ -37,12 +39,14 @@ def validate_backup(rules, local=False):
 
     target = [dict(instance="a")]
     case("backup-failed", 0, {series("hanmaum_prod_backup_last_attempt_success"): 0}, target)
-    case("backup-overdue", 11, {series("hanmaum_prod_backup_deadline_timestamp_seconds"): 0}, target)
+    # At t=180 the deadline is equal, first exceeded at minute 4, firing at 14.
+    case("backup-overdue", 14, {series("hanmaum_prod_backup_deadline_timestamp_seconds"): 180}, target)
     if not local:
         pause = series("hanmaum_prod_backup_pause_pending")
         case("backup-pause-stuck", 10, {pause: 1}, target)
         case("backup-pause-missing", 2, {series("up"): 1}, target)
         case("backup-pause-missing", 2, {series("up"): 1, pause: 0}, [])
+        case("backup-pause-missing", 2, {series("up"): 0}, [])
         down = {series("hanmaum_prod_container_up", host, service): 0
                 for host, service in [("a", "dn_backend"), ("a", "keycloak"),
                                       ("a", "postgres"), ("b", "dn_backend")]}

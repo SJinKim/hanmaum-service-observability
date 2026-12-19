@@ -156,8 +156,8 @@ groups:
     title: Azure PROD RAM über 90 Prozent
     uid: azure-prod-memory-high
   - annotations:
-      description: Private Azure-PROD-Messung prüfen. Für Dateisystem/Container Labels
-        beachten. Keine automatischen Neustarts oder Löschungen.
+      description: Bei hanmaum_prod_backup_status_valid gleich 0 zuerst die
+        Statusdatei prüfen. Andernfalls den letzten Backupversuch prüfen.
       summary: Azure PROD Backup fehlgeschlagen oder Status ungültig
     condition: B
     data:
