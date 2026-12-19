@@ -93,6 +93,10 @@ def validate(rules):
         14,
     )
 
+    run_promtool(alerts, tests)
+
+
+def run_promtool(alerts, tests):
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp)
         path.chmod(0o755)

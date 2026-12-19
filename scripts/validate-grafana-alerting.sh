@@ -73,6 +73,8 @@ EXPECTED_RULE_UIDS=(
   azure-prod-disk-critical
   azure-prod-memory-high
   azure-prod-container-down
+  azure-prod-backup-pause-stuck
+  azure-prod-backup-pause-missing
   azure-prod-backup-failed
   azure-prod-backup-overdue
   critical-container-missing
@@ -98,5 +100,7 @@ for uid in "${EXPECTED_RULE_UIDS[@]}"; do
     exit 1
   fi
 done
+
+python3 "${ROOT_DIR}/scripts/test_backup_rules.py" <<<"${ALERT_RULES}"
 
 echo "Validated ${#EXPECTED_RULE_UIDS[@]} provisioned Grafana alert rules"

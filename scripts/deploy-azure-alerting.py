@@ -291,7 +291,7 @@ def main():
     after_uids = {x["uid"] for x in after}
     require(before_rules <= after_uids)
     azure_rules = [x for x in after if x["uid"].startswith("azure-prod-")]
-    require(len(azure_rules) == 9)
+    require(len(azure_rules) == 11)
     result = {
         "success": True,
         "verified_utc": datetime.now(timezone.utc).isoformat(),

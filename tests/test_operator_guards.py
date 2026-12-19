@@ -166,7 +166,7 @@ class OperatorGuards(unittest.TestCase):
             ]
         )
 
-        def rules(paused, count=4, foreign=False):
+        def rules(paused, count=6, foreign=False):
             return json.dumps(
                 [dict(uid=uid, isPaused=paused) for uid in module.MOVED]
                 + [
@@ -203,7 +203,7 @@ class OperatorGuards(unittest.TestCase):
                     if scenario == "ok":
                         module.cutover(params)
                         self.assertEqual(
-                            4,
+                            6,
                             json.loads(receipt.read_text())[
                                 "external_azure_safety_rules_active"
                             ],

@@ -145,7 +145,7 @@ def cutover(payload):
             for uid, r in after.items()
             if uid.startswith("azure-prod-") and not r["isPaused"]
         ]
-        require(len(external) == (4 if action == "activate" else 9))
+        require(len(external) == (6 if action == "activate" else 11))
     except Exception:
         raise CutoverError(
             "Reload attempted, status unverified; check active rules and use verified rollback"
@@ -155,8 +155,8 @@ def cutover(payload):
         return
     result = {
         "migrated_external_rules_paused": 5,
-        "external_azure_safety_rules_active": 4,
-        "other_rules_preserved": len(after) - 9,
+        "external_azure_safety_rules_active": 6,
+        "other_rules_preserved": len(after) - 11,
         "container_restarts": 0,
     }
     publish(receipt, json.dumps(result, indent=2).encode())

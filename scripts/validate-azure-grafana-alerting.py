@@ -6,6 +6,7 @@ from pathlib import Path
 
 from render_loki_datasource import render
 from test_pipeline_rules import validate
+from test_backup_rules import validate_backup
 
 if not __debug__:
     raise RuntimeError("Run validation without -O")
@@ -181,6 +182,7 @@ http.server.HTTPServer(('127.0.0.1',8123), Handler).serve_forever()
         == "azure-prod-backend-errors"
     )
     validate(rules)
+    validate_backup(rules, local=True)
     print(
         "Validated 10 local Grafana rules, two contact integrations, secure reader datasource and error dashboard in isolated network."
     )

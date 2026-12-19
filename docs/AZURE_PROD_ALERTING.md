@@ -5,7 +5,24 @@ Die zehn Regeln sind für die isolierte Validierung vorgesehen. Historische
 Live-Nachweise unten gelten nur für den damaligen Stand. Maßgeblich ist das
 [Rollout-Runbook](../azure/BACKEND_ERROR_ROLLOUT.md).
 
-## Aktueller Auftrag / 24.11.2026
+## Rollout der Backup-Alarme
+
+Zuerst den Collector aus Azure #5 ausrollen und die Pausenmetrik prüfen.
+Danach die elf externen Regeln provisionieren, bevor der Cutover die fünf
+lokal übernommenen Regeln umschaltet. Sechs externe Regeln bleiben aktiv.
+Bei einem Rollback den neuen Regelsatz mit allen elf Regeln verwenden.
+
+Ein fehlgeschlagener Versuch oder ungültiger Status alarmiert bei der
+nächsten Auswertung. Für die Frist um 03:30 Uhr Berlin gelten zehn Minuten
+Karenz. Diese Zeiten gelten lokal und in den externen Ersatzregeln.
+Nur bei gesetztem Pausensignal für dieselbe Instanz entfallen Alarme
+für dn_backend und keycloak. PostgreSQL und alle anderen bleiben überwacht.
+Die externe Instanz alarmiert nach zehn Minuten Pause oder nach zwei
+Minuten ohne Pausensignal bei erfolgreichem Scrape. Bei Scrape-Ausfall
+greift der bestehende Zielalarm. Testzustellung und Widerruf des bisherigen
+App-Passworts vor Betriebsfreigabe bestätigen.
+
+## Historischer Auftrag / 24.11.2026
 
 Jin beauftragt erreichbares, fertig vorbereitetes Azure-Grafana einschließlich
 wichtiger Alarme. Der vorherige reine Dashboard-Betrieb wird damit erweitert.
@@ -78,7 +95,7 @@ erfolgreich. Bereits vorhandene 80-%-Speicherwarnung ist firing; die anderen
 vier lokalen Regeln sind normal. Das ist ein echter Betriebsbefund, kein Test.
 
 Bei Ausfall der lokalen Alarmierung zuerst die fünf externen Regeln wieder
-aktivieren; die vier externen Sicherheitsregeln laufen weiter. Gesicherte
+aktivieren; die sechs externen Sicherheitsregeln laufen weiter. Gesicherte
 Vorstände liegen geschützt auf beiden Hosts. API-Helfer und Quelldateien ändern
 keine DNS-, NSG-, RBAC- oder Keycloak-Einstellungen. Persönliche Grafana-
 Benutzer/Änderungen bleiben ohne eigene Offsite-Sicherung; die DN-/Keycloak-
