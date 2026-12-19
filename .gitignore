@@ -5,3 +5,9 @@
 .vscode/
 caddy/generated/*
 !caddy/generated/.gitkeep
+# Runtime-only monitoring credentials
+prometheus/targets/private/
+__pycache__/
+*.py[cod]
+*.password
+build/

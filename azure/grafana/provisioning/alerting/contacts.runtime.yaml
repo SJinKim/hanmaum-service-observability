@@ -1,0 +1,4 @@
+# Mountpoint only. Keep this tracked file secret-free; Docker overlays it with
+# /etc/hanmaum-observability-azure/alerting-contacts.json at runtime.
+apiVersion: 1
+contactPoints: []

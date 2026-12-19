@@ -66,6 +66,17 @@ ALERT_RULES="$(docker exec "${CONTAINER_NAME}" wget -qO- \
   http://localhost:3000/api/v1/provisioning/alert-rules)"
 
 EXPECTED_RULE_UIDS=(
+  azure-prod-scrape-down
+  azure-prod-collector-failed
+  azure-prod-metrics-stale
+  azure-prod-disk-warning
+  azure-prod-disk-critical
+  azure-prod-memory-high
+  azure-prod-container-down
+  azure-prod-backup-pause-stuck
+  azure-prod-backup-pause-missing
+  azure-prod-backup-failed
+  azure-prod-backup-overdue
   critical-container-missing
   dn-cleanup-job-failure
   dn-fcm-high-failure-rate
@@ -89,5 +100,7 @@ for uid in "${EXPECTED_RULE_UIDS[@]}"; do
     exit 1
   fi
 done
+
+python3 "${ROOT_DIR}/scripts/test_backup_rules.py" <<<"${ALERT_RULES}"
 
 echo "Validated ${#EXPECTED_RULE_UIDS[@]} provisioned Grafana alert rules"

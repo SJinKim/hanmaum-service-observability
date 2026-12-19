@@ -33,7 +33,13 @@ Shared, self-hosted observability platform for Hanmaum services.
 11. Logs may contain operationally sensitive data. Retention and redaction
     changes require a security review.
 
+12. Azure PROD log traffic must use the authenticated Edge gateway. Only
+    the gateway sets the PROD tenant. Preserve the legacy fake tenant and
+    never publish the Loki listener or grant application networks access.
+
 ## Layout
+
+- `azure/` — isolated Azure PROD Grafana, metrics, alerts and rollout procedure
 
 - `docker-compose.yml` — shared runtime
 - `prometheus/` — scrape configuration and service target files

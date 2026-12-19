@@ -49,10 +49,11 @@ services:
   loki:
     image: grafana/loki:3.7.3
     container_name: hanmaum-loki
+    stop_grace_period: 60s
     restart: unless-stopped
     command: -config.file=/etc/loki/config.yml
     volumes:
-      - ./loki/config.yml:/etc/loki/config.yml:ro
+      - ./loki:/etc/loki:ro
       - loki_data:/loki
     labels:
       observability.logs.enabled: "true"
@@ -68,6 +69,7 @@ services:
           memory: 512m
     networks:
       - monitoring-internal
+      - loki-gateway
     logging: *log-rotation
 
   # The official Loki image intentionally contains no shell or HTTP client.
@@ -223,6 +225,10 @@ services:
     logging: *log-rotation
 
 networks:
+  loki-gateway:
+    name: hanmaum-loki-gateway
+    driver: bridge
+    internal: true
   monitoring-internal:
     driver: bridge
     internal: true

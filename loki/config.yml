@@ -1,10 +1,14 @@
-auth_enabled: false
+auth_enabled: true
+
+runtime_config:
+  file: /etc/loki/overrides.yml
 
 server:
   http_listen_port: 3100
   grpc_listen_port: 9096
 
 common:
+  instance_addr: 127.0.0.1
   path_prefix: /loki
   replication_factor: 1
   ring:
