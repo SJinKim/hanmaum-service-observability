@@ -47,7 +47,7 @@ datasource = root / "build/validation-loki.yaml"
 fixture = "validation-only-reader-$HOSTNAME-${HOME}-$$-" + "x" * 40
 document = render(fixture)
 reader = document["datasources"][0]
-assert reader["url"] == "https://grafana.graceops.de/azure-prod-logs"
+assert reader["url"] == "https://grafana.st.hanmaum.de/azure-prod-logs"
 reader["url"] = "http://127.0.0.1:8123"
 datasource.write_text(json.dumps(document))
 probe = None

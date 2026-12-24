@@ -4,7 +4,7 @@ def render(reader_password):
         raise ValueError('Dedicated strong reader credential required')
     return {'apiVersion': 1, 'datasources': [{
         'name': 'Azure PROD Logs', 'uid': 'loki-prod', 'type': 'loki', 'access': 'proxy',
-        'url': 'https://grafana.graceops.de/azure-prod-logs', 'isDefault': False,
+        'url': 'https://grafana.st.hanmaum.de/azure-prod-logs', 'isDefault': False,
         'editable': False, 'basicAuth': True, 'basicAuthUser': 'azure-prod-reader',
         'secureJsonData': {'basicAuthPassword': reader_password.replace('$', '$$')},
         'jsonData': {'maxLines': 200, 'timeout': 30, 'httpMethod': 'GET'},
