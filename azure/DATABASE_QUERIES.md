@@ -20,7 +20,17 @@ Rolle, Rechte und HBA verwaltet `scripts/setup-grafana-reader.py` in `hanmaum-az
 | Ergebnis | höchstens 5.000 Zeilen |
 
 Schreiben, DDL und fremde Spalten verhindern die PostgreSQL-Rechte. Die Zeitgrenzen
-sind Voreinstellungen: Wer SQL schreiben darf, kann sie in der eigenen Sitzung ändern.
+sind Voreinstellungen: Wer SQL senden darf, kann sie dauerhaft ändern, auch für neue
+Sitzungen, und ebenso das Passwort der Rolle. Danach meldet sich Grafana womöglich nicht mehr an.
+
+Zurücksetzen auf der VM als root, nicht während des Nachtbackups. Ein erneutes `apply` allein
+reicht nicht, es setzt bei vorhandener Rolle nur die Rechte:
+
+```bash
+python3 setup-grafana-reader.py remove
+python3 setup-grafana-reader.py apply
+docker restart ecosystem-grafana-prod
+```
 
 ## Was lesbar ist
 
@@ -112,18 +122,44 @@ und startet es danach wieder.
 
 - Grafana und die lokalen Alarme fehlen während dieser Pause.
 - Das Backup wartet höchstens 60 Sekunden, bis alle drei wieder gesund sind. Startet Grafana
-  nicht, gilt der Lauf als fehlgeschlagen und der Upload entfällt.
+  nicht rechtzeitig, gilt der Lauf als fehlgeschlagen und der Upload entfällt.
+- **Bleibt Grafana ungesund, entfällt auch jedes weitere Backup.** Jeder neue Lauf wartet zuerst
+  auf die gespeicherten Container und bricht vor dem Dump ab.
 - Die externe Regel „Kerncontainer nicht bereit“ ignoriert Grafana nur während der Pause.
+
+Wiederanlauf, wenn `/etc/hanmaum-backup/paused-writers.json` nach dem Lauf noch existiert:
+
+1. Ursache beheben, bis Backend, Keycloak und Grafana `healthy` sind. Grafana dabei möglichst nicht
+   neu erstellen: Die Datei enthält Container-IDs, und eine neue ID kennt das Backup nicht.
+2. Wurde Grafana doch neu erstellt, die Datei nicht löschen. Darin nur die ID, die `docker inspect`
+   nicht mehr findet, durch die neue ersetzen:
+   `docker inspect -f '{{.Id}}' ecosystem-grafana-prod`.
+3. `python3 /opt/hanmaum-backup/daily-postgres-backup.py --resume-only` ausführen. Die Datei muss
+   danach weg sein. Den ausgefallenen Lauf holt erst das nächste Nachtbackup nach.
 
 ## Aktivierung
 
 Nicht zwischen 02:30 und 04:00 Uhr. Keine anderen Container neu starten.
 
-1. Grafana-Konten prüfen. Die geänderte externe Alarmregel über „Deploy Observability“ ausrollen.
+1. Grafana-Konten prüfen. Im externen Prometheus muss
+   `hanmaum_prod_backup_pause_pending{job="azure-prod"}` einen Wert liefern. Am 24.12.2026 fehlte die
+   Metrik live noch. Ohne sie greift die Ausnahme für die Backup-Pause nicht, dann zuerst den
+   Collector ausrollen. Danach die geänderte externe Alarmregel über „Deploy Observability“ ausrollen.
 2. Rolle anlegen, auf der VM als root: `python3 setup-grafana-reader.py apply`.
    Das Passwort entsteht dort in `/etc/hanmaum-observability-azure/db-reader` und wird nie
    angezeigt. `not_in_this_schema` nennt Spalten, die PROD noch fehlen.
-3. Bisherige `azure/compose.yml` und das Verzeichnis `provisioning` sichern, neue Dateien übernehmen, dann:
+3. Bisherige `azure/compose.yml` und das Verzeichnis `provisioning` sichern. Die Live-Dateien
+   entsprechen keinem Git-Stand (geprüft am 24.12.2026), deshalb **nicht überschreiben**, sondern nur
+   ergänzen:
+
+   - `azure/compose.yml`, Dienst `grafana`: Label `com.hanmaum.backup.writer`, die Variablen
+     `GF_DATAPROXY_ROW_LIMIT`, `GF_SNAPSHOTS_ENABLED` und `GF_PUBLIC_DASHBOARDS_ENABLED`, der Mount
+     `db-reader` und das Netz `database`
+   - `azure/compose.yml`, oberster Abschnitt `networks`: das externe Netz `database`
+   - `azure/grafana/provisioning/datasources/dn-prod-postgres.yml` als neue Datei
+
+   Der Mount `loki-datasource.json` gehört zu HDN-400 und nicht hierher. Fehlt seine Datei auf der VM,
+   lässt sich Grafana nicht erstellen. Dann:
 
    ```bash
    cd /opt/hanmaum-observability-azure
@@ -142,9 +178,21 @@ Nicht zwischen 02:30 und 04:00 Uhr. Keine anderen Container neu starten.
    s.loader.exec_module(b); print(len(b.writers()))"
    ```
 
-6. Am nächsten Morgen den Backupstatus und Grafana prüfen.
+6. Messen, wie lange Grafana bis `healthy` braucht. Das startet nur Grafana neu:
+
+   ```bash
+   docker restart ecosystem-grafana-prod
+   timeout 120 sh -c 'n=0; until [ "$(docker inspect -f "{{.State.Health.Status}}" ecosystem-grafana-prod)" = healthy ]; do sleep 1; n=$((n+1)); done; echo "$n Sekunden"'
+   ```
+
+   Es müssen deutlich unter 60 Sekunden sein, weil nachts Backend und Keycloak gleichzeitig starten.
+   Sonst den Rückweg gehen, bevor die Nacht kommt.
+7. Am nächsten Morgen den Backupstatus und Grafana prüfen.
 
 ## Rückweg
+
+Nur wenn `/etc/hanmaum-backup/paused-writers.json` nicht existiert, sonst zuerst den Wiederanlauf
+unter „Nachtbackup“ abschließen.
 
 1. Gesicherte `compose.yml` und `provisioning` zurückspielen, danach nur Grafana neu erstellen.
    Ohne die Datei `dn-prod-postgres.yml` bleibt der Eintrag in Grafana stehen: einmal unter

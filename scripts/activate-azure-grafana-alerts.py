@@ -13,7 +13,7 @@ from pathlib import Path
 
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from operator_guard import check_reader, transport_key
+from operator_guard import check_grafana_file, check_reader, transport_key
 
 def require(condition, message="Operator precondition failed"):
     if not condition:
@@ -73,6 +73,7 @@ def activate(payload):
             "Live source drift; no overwrite",
         )
     check_reader(PRIVATE)
+    check_grafana_file(PRIVATE / "db-reader")
     with transport_key() as key:
         plaintext = b"".join(
             subprocess.run(
