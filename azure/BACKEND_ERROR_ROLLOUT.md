@@ -9,9 +9,10 @@ Das Dashboard `azure-prod-backend-errors` zeigt bereinigte Backendfehler,
 Request-IDs, technische Exception-Typen und Codepositionen. Rohmeldungen,
 Querystrings, Bodies, Header, SQL-Inhalte und freie Exception-Texte werden vom
 Azure-Shipper HDN-398 verworfen. Keine Personen-/Request-ID als Loki-Label.
-Die vorhandene Hetzner-Loki-Instanz speichert PROD getrennt im Tenant `azure-prod`
-für sieben Tage. Bestehende Logs bleiben im bisherigen Tenant `fake` mit
-30 Tagen Aufbewahrung. Kein zusätzliches Azure-Produkt oder VM; vorhandene
+Ein zentrales, neues Loki auf IONOS speichert PROD getrennt im Tenant `azure-prod`
+für sieben Tage. ST-Logs liegen im Tenant `staging`. Die Konfiguration steht im
+Edge-Repository unter `migration/st` (siehe dort `LOKI.md`). Logs vom Hetzner-Host
+werden nicht übernommen. Kein zusätzliches Azure-Produkt oder VM; vorhandene
 Netzwerk- und Speichernutzung bleiben verbrauchsabhängig.
 
 Loki-Tenants ersetzen keine Authentifizierung: Nur Edge darf den eingeschränkten
@@ -25,25 +26,17 @@ begrenzt. Interne Loki-Administratoren bleiben technisch vertrauenswürdig.
 
 - Unabhängiges Security-Review für Redaktions-/Retention-/Gatewayänderung und
   Jins Merge. Keine eigenständige Abnahme durch den Autor.
-- Bestehende Loki-/Alloy-/Grafana-Clients vollständig inventarisiert. Unbekannte
-  Clients blockieren die Tenant-Umstellung. Datenvolume und alte Konfiguration
-  nachweislich vorhanden; freier Speicher vor dem Start prüfen.
+- Freien RAM und Speicherplatz auf IONOS vor dem Start prüfen.
 - Isolierte Persistenz-/Tenant- und Gatewaytests bestanden. Nur synthetische
   Logs verwenden. Backend PR #401 benötigt seinen eigenen Review-/ST-/PROD-Weg;
   ohne ihn fehlen Request-Korrelation und vollständige HTTP-5xx-Zähler.
 
 ## Reihenfolge der Betriebsänderungen
 
-1. **Alte Clients vorbereiten.** Bestehendes Alloy erhält explizit `tenant_id =
-   "fake"`; bestehende Grafana-Loki-Datenquelle erhält X-Scope-OrgID `fake`.
-   Solange Loki auth_enabled=false hat, ist das kompatibel. Vorherige Dateien
-   und Laufzeit-/Volume-IDs geschützt sichern; Alloy/Grafana prüfen.
-2. **Nur Loki umstellen.** Geprüfte overrides.yml einbinden, auth_enabled=true
-   und zusätzliches internes Gatewaynetz mit demselben Datenvolume übernehmen.
-   Nur Loki kontrolliert neu erstellen, keine Apps/DB/Caddy anfassen. Bereitschaft,
-   alte fake-Queries und 401 für anonyme Queries prüfen. Danach prod/fake mit
-   synthetischen Markern gegenseitig negativ prüfen. Beobachtbare Unterbrechung
-   und bestehende Alloy-Puffer beachten; keine garantierte verlustfreie Migration.
+1. **Loki auf IONOS starten.** Nach `migration/st/LOKI.md` im Edge-Repository.
+   Bereitschaft und 401 für Abfragen ohne Tenant prüfen.
+2. **Tenants trennen.** `azure-prod` und `staging` mit synthetischen Markern
+   gegenseitig negativ prüfen.
 3. **Edge und Shipper aktivieren.** Edge führt ausschließlich sein eigenes
    freigegebenes Runbook aus. HDN-398 installiert zunächst deaktivierte Metriken;
    mindestens zwei Scrapes abwarten. Danach dediziertes Writer-Secret aktivieren,
@@ -98,12 +91,10 @@ und private Edge-Route nach HDN-399 zurücknehmen. Bestehende fünf Betriebsrege
 und deren Kontakte erhalten. Azure-Grafana kann mit vorherigem Compose und
 demselben Volume zurückkehren. Keine Datenvolumes löschen.
 
-Loki darf nach ersten azure-prod-Schreibvorgängen nicht blind auf auth=false
-zurückgestellt werden: neue Tenant-Daten wären dann nicht sichtbar. Bevorzugt
-auth=true mit vorbereiteten fake-Clients erhalten und nur neue Integration
-entfernen. Ein früher Rückweg vor dem ersten PROD-Schreibvorgang stellt gesicherte
-Loki-/Client-Konfigurationen zusammen wieder her. Retentionsverkürzung für
-azure-prod ist absichtlich; nach Ablauf gelöschte Logs sind kein Backup.
+Loki läuft auf IONOS von Anfang an mit auth_enabled=true. Diese Einstellung bei
+einem Rückbau nicht ändern: Tenant-Daten wären sonst nicht mehr sichtbar. Die
+kurze Aufbewahrung für azure-prod ist absichtlich; nach Ablauf gelöschte Logs
+sind kein Backup.
 
 Vorhandene Plattenwarnungen bleiben wirksam. Keine Speichervergrößerung oder
 Bereinigung wird durch diesen Auftrag freigegeben. Nach drei Monaten echten
@@ -112,7 +103,9 @@ Verbrauch und Alarmhäufigkeit prüfen; kein neuer bezahlter Dienst vorgesehen.
 ## Reproduzierbare Validierung
 
 `LOKI_MIGRATION_TESTS=1 python3 -m unittest discover -s tests` prüft u. a.
-synthetische Logs vor/nach auth-Umstellung auf demselben Docker-Volume.
+synthetische Logs vor/nach auth-Umstellung auf demselben Docker-Volume (Hetzner-
+Konfiguration dieses Repositorys). Den IONOS-Stack prüft `tests/test_ionos_loki.py`
+im Edge-Repository.
 `python3 scripts/validate-azure-grafana-alerting.py` lädt alle zehn Regeln und
 beide Kontaktintegrationen in isoliertem Grafana ohne externen Versand.
 Loki-verify, Alloy-fmt/validate, Promtool und Compose müssen ebenfalls bestehen.
@@ -134,10 +127,6 @@ Loki-verify, Alloy-fmt/validate, Promtool und Compose müssen ebenfalls bestehen
   Zustelltests den geprüften Regelstand ausrollen und die Neuladung verifizieren.
   Bei Abweichung den gesicherten Stand wieder bereitstellen und erneut laden.
   Kein Hilfsskript darf die zentrale versionierte Regeldatei überschreiben.
-- Bei jedem Rückbau vor einer Änderung des Tenantmodus den gestoppten Shipper
-  und die gesperrte Writer-Route nachweisen. Ein Restore mit deaktivierter
-  Authentifizierung würde weitere PROD-Schreibvorgänge dem Legacy-Tenant mit
-  30 Tagen Aufbewahrung zuordnen. Nach PROD-Writes den Tenantmodus beibehalten.
 - Der Single-Node-Ring verwendet Loopback. Nach Neustart Ring und Readiness prüfen.
   Loki bei Wartung mindestens 60 Sekunden zum Herunterfahren lassen.
 - Formatfehler und fehlende erwartete Reihen laufen über den Versandfehleralarm.
