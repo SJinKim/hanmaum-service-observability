@@ -113,7 +113,7 @@ Verbrauch und Alarmhäufigkeit prüfen; kein neuer bezahlter Dienst vorgesehen.
 
 `LOKI_MIGRATION_TESTS=1 python3 -m unittest discover -s tests` prüft u. a.
 synthetische Logs vor/nach auth-Umstellung auf demselben Docker-Volume.
-`python3 scripts/validate-azure-grafana-alerting.py` lädt alle zehn Regeln und
+`python3 scripts/validate-azure-grafana-alerting.py` lädt alle zwölf Regeln und
 beide Kontaktintegrationen in isoliertem Grafana ohne externen Versand.
 Loki-verify, Alloy-fmt/validate, Promtool und Compose müssen ebenfalls bestehen.
 

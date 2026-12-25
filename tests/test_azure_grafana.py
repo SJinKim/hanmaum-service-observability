@@ -13,9 +13,10 @@ class AzureGrafanaBoundary(unittest.TestCase):
   self.assertEqual(704*2**20,sum(int(s['mem_limit']) for s in self.config['services'].values()))
   flags=self.config['services']['prometheus']['command']
   self.assertIn('--storage.tsdb.retention.time=7d',flags);self.assertIn('--storage.tsdb.retention.size=512MB',flags)
- def test_only_grafana_on_edge_no_database_network(self):
+ def test_only_grafana_and_prometheus_on_edge_no_database_network(self):
+  # Prometheus joins edge solely to scrape the DN backend (HDT-274). The exporter stays internal.
   for name,service in self.config['services'].items():
-   self.assertEqual(name=='grafana','edge' in service['networks'])
+   self.assertEqual(name in {'grafana','prometheus'},'edge' in service['networks'])
   self.assertEqual({'edge','monitoring'},set(self.config['networks']))
  def test_local_alerts_use_verified_smtp_and_secret_files(self):
   env=self.config['services']['grafana']['environment']
@@ -30,4 +31,11 @@ class AzureGrafanaBoundary(unittest.TestCase):
   self.assertIn('--collector.disable-defaults',service['command'])
   self.assertEqual(1,len(service['volumes']))
   self.assertTrue(service['volumes'][0]['read_only'])
+ def test_dn_server_is_scraped_privately_under_the_labels_dashboards_and_alerts_use(self):
+  text=(ROOT/'azure/prometheus/prometheus.yml').read_text()
+  job=text.split('job_name: spring-services')[1]
+  self.assertIn('targets: [ecosystem-dn-backend-prod:8080]',job)
+  self.assertIn('metrics_path: /actuator/prometheus',job)
+  self.assertIn('service: dn-server',job);self.assertIn('environment: production',job)
+  self.assertNotIn('https',job)
 if __name__=='__main__':unittest.main()

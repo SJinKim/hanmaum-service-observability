@@ -24,7 +24,8 @@ von Jin entschieden. Keine Änderung von ST-Apps, DBs, RBAC oder SSH-Regeln.
 `azure/compose.yml` enthält ausschließlich Grafana, Prometheus und einen
 Textfile-Exporter. Der Exporter liest nur bereits erzeugte aggregierte Gauges;
 kein Docker-Socket, Host-PID, Root-Dateisystem oder direkter DB-Zugriff. Ein
-internes Netz für Metriken, nur Grafana zusätzlich im vorhandenen Edge-Netz.
+internes Netz für Metriken, nur Grafana zusätzlich im vorhandenen Edge-Netz (mit HDT-274 auch Prometheus, siehe
+[Rollout](../azure/DN_SERVER_METRICS_ROLLOUT.md)).
 Keine veröffentlichten Hostports, öffentliche Zugriffe ausschließlich über
 Caddy/TLS und Grafana-Anmeldung. Keine anonyme Ansicht/Selbstregistrierung.
 
