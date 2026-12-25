@@ -11,6 +11,9 @@ services:
     <<: *security
     image: grafana/grafana:13.1.1
     container_name: ecosystem-grafana-prod
+    labels:
+      # On the DB network: the nightly backup must pause Grafana, or it refuses to run.
+      com.hanmaum.backup.writer: "true"
     mem_limit: 384m
     cpus: 0.50
     environment:
@@ -38,6 +41,10 @@ services:
       GF_SMTP_SKIP_VERIFY: "false"
       GF_SMTP_PASSWORD__FILE: /run/secrets/smtp-password
       GF_LOG_MODE: console
+      # Query results stay inside the signed-in Grafana, and one query cannot fill its memory.
+      GF_DATAPROXY_ROW_LIMIT: "5000"
+      GF_SNAPSHOTS_ENABLED: "false"
+      GF_PUBLIC_DASHBOARDS_ENABLED: "false"
     volumes:
       - grafana_data:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
@@ -72,7 +79,13 @@ services:
         read_only: true
         bind:
           create_host_path: false
-    networks: [monitoring, edge]
+      - type: bind
+        source: /etc/hanmaum-observability-azure/db-reader
+        target: /run/secrets/db-reader
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [monitoring, edge, database]
     healthcheck:
       test: [CMD-SHELL, "wget -q --spider --header='Host: grafana.prod.ldn-hanmaum.de' http://127.0.0.1:3000/api/health || exit 1"]
       interval: 15s
@@ -123,6 +136,9 @@ networks:
   edge:
     external: true
     name: hanmaum-azure-prod-edge
+  database:
+    external: true
+    name: ecosystem-postgres_default
 volumes:
   grafana_data:
   prometheus_data:
