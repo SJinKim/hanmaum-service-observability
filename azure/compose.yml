@@ -108,7 +108,8 @@ services:
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
-    networks: [monitoring]
+    # edge only to scrape the DN backend; no host port and no Caddy route for Prometheus.
+    networks: [monitoring, edge]
     healthcheck:
       test: [CMD, wget, -q, --spider, "http://127.0.0.1:9090/-/ready"]
       interval: 15s

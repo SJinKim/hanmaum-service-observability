@@ -10,3 +10,14 @@ scrape_configs:
           service: azure-prod
           environment: production
           location: azure
+  # Reached over the edge network, which the backend already joins for Caddy.
+  # Caddy never routes /actuator/prometheus to the internet.
+  - job_name: spring-services
+    scrape_interval: 30s
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: [ecosystem-dn-backend-prod:8080]
+        labels:
+          service: dn-server
+          environment: production
+          location: azure
