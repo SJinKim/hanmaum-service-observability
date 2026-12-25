@@ -11,6 +11,10 @@ Sicherheitsregeln bleiben auf Hetzner. Siehe [aktueller Alarmbetrieb](AZURE_PROD
 Die nachfolgenden Angaben zum abgeschalteten Alert-Engine und fehlendem lokalen
 SMTP beschreiben ausschließlich den vorherigen Dashboard-Erstaufbau.
 
+**HDT-101** bereitet einen lesenden SQL-Zugang zu `hanmaum_dn` vor. Damit gilt die unten
+beschriebene Trennung vom DB-Netz für Grafana nicht mehr, für Prometheus und Exporter schon.
+Siehe [Datenbankabfragen](../azure/DATABASE_QUERIES.md).
+
 ## Auftrag und Grenzen
 
 Jin beauftragt eine eigene Grafana-Instanz auf Azure und nennt

@@ -62,7 +62,7 @@ def deploy(payload):
         (STATE / "containers.before.json").write_text(json.dumps(before))
     secrets = Path("/etc/hanmaum-observability-azure")
     check_reader(secrets)
-    for name in ("smtp-password", "alerting-contacts.json"):
+    for name in ("smtp-password", "alerting-contacts.json", "db-reader"):
         check_grafana_file(secrets / name)
     with transport_key() as key:
         credentials = (

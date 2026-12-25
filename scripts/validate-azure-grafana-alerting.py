@@ -51,6 +51,8 @@ reader = document["datasources"][0]
 assert reader["url"] == "https://grafana.graceops.de/azure-prod-logs"
 reader["url"] = "http://127.0.0.1:8123"
 datasource.write_text(json.dumps(document))
+db_reader = root / "build/validation-db-reader"
+db_reader.write_text("validation-only-db-reader")
 probe = None
 name = None
 
@@ -85,6 +87,8 @@ try:
             "-v",
             str(datasource)
             + ":/etc/grafana/provisioning/datasources/loki.runtime.yaml:ro",
+            "-v",
+            str(db_reader) + ":/run/secrets/db-reader:ro",
             "grafana/grafana:13.1.1",
         ]
     ).strip()
@@ -145,6 +149,10 @@ try:
     assert ds["basicAuth"] and ds["basicAuthUser"] == "azure-prod-reader"
     assert ds["secureJsonFields"]["basicAuthPassword"]
     assert "validation-only-reader-" not in json.dumps(ds)
+    db = api("/api/datasources/uid/dn-prod-postgres")
+    assert db["user"] == "grafana_reader" and db["readOnly"]
+    assert db["secureJsonFields"]["password"]
+    assert "validation-only-db-reader" not in json.dumps(db)
     # Verify actual Basic auth bytes after Grafana provisioning, entirely on loopback.
     server = """
 import base64, http.server, sys
