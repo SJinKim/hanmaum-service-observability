@@ -13,7 +13,7 @@ class BackendErrorConfiguration(unittest.TestCase):
         self.assertTrue(ds['basicAuth']);self.assertFalse(ds['editable'])
         self.assertEqual(fixture,ds['secureJsonData']['basicAuthPassword'])
         self.assertNotIn(fixture,json.dumps({k:v for k,v in ds.items() if k!='secureJsonData'}))
-        self.assertEqual('https://grafana.graceops.de/azure-prod-logs',ds['url'])
+        self.assertEqual('https://grafana.st.hanmaum.de/azure-prod-logs',ds['url'])
     def test_weak_reader_credential_is_rejected(self):
         for value in ['',None,'shared']:
             with self.assertRaises(ValueError):m.render(value)
