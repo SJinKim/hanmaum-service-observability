@@ -106,7 +106,7 @@ Verbrauch und Alarmhäufigkeit prüfen; kein neuer bezahlter Dienst vorgesehen.
 synthetische Logs vor/nach auth-Umstellung auf demselben Docker-Volume (Hetzner-
 Konfiguration dieses Repositorys). Den IONOS-Stack prüft `tests/test_ionos_loki.py`
 im Edge-Repository.
-`python3 scripts/validate-azure-grafana-alerting.py` lädt alle zehn Regeln und
+`python3 scripts/validate-azure-grafana-alerting.py` lädt alle zwölf Regeln und
 beide Kontaktintegrationen in isoliertem Grafana ohne externen Versand.
 Loki-verify, Alloy-fmt/validate, Promtool und Compose müssen ebenfalls bestehen.
 

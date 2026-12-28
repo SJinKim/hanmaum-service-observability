@@ -7,6 +7,7 @@ from pathlib import Path
 from render_loki_datasource import render
 from test_pipeline_rules import validate
 from test_backup_rules import validate_backup
+from test_dn_server_rules import validate_dn_server
 
 if not __debug__:
     raise RuntimeError("Run validation without -O")
@@ -50,6 +51,8 @@ reader = document["datasources"][0]
 assert reader["url"] == "https://grafana.st.hanmaum.de/azure-prod-logs"
 reader["url"] = "http://127.0.0.1:8123"
 datasource.write_text(json.dumps(document))
+db_reader = root / "build/validation-db-reader"
+db_reader.write_text("validation-only-db-reader")
 probe = None
 name = None
 
@@ -84,6 +87,8 @@ try:
             "-v",
             str(datasource)
             + ":/etc/grafana/provisioning/datasources/loki.runtime.yaml:ro",
+            "-v",
+            str(db_reader) + ":/run/secrets/db-reader:ro",
             "grafana/grafana:13.1.1",
         ]
     ).strip()
@@ -115,7 +120,7 @@ try:
     else:
         raise RuntimeError("Isolated Grafana validation did not start")
     rules = api("/api/v1/provisioning/alert-rules")
-    assert len(rules) == 10
+    assert len(rules) == 12
     assert all(
         not r["isPaused"] and r["labels"]["monitoring_scope"] == "azure-prod-local"
         for r in rules
@@ -131,6 +136,8 @@ try:
         "azure-prod-error-shipping-failed",
         "azure-prod-error-shipping-stale",
         "azure-prod-error-shipping-loss",
+        "azure-prod-dn-server-down",
+        "azure-prod-dn-server-5xx",
     }
     assert {
         c["type"]
@@ -142,6 +149,10 @@ try:
     assert ds["basicAuth"] and ds["basicAuthUser"] == "azure-prod-reader"
     assert ds["secureJsonFields"]["basicAuthPassword"]
     assert "validation-only-reader-" not in json.dumps(ds)
+    db = api("/api/datasources/uid/dn-prod-postgres")
+    assert db["user"] == "grafana_reader" and db["readOnly"]
+    assert db["secureJsonFields"]["password"]
+    assert "validation-only-db-reader" not in json.dumps(db)
     # Verify actual Basic auth bytes after Grafana provisioning, entirely on loopback.
     server = """
 import base64, http.server, sys
@@ -183,8 +194,10 @@ http.server.HTTPServer(('127.0.0.1',8123), Handler).serve_forever()
     )
     validate(rules)
     validate_backup(rules, local=True)
+    validate_dn_server(rules)
+    assert api("/api/dashboards/uid/dn-server-endpoints")["dashboard"]["uid"] == "dn-server-endpoints"
     print(
-        "Validated 10 local Grafana rules, two contact integrations, secure reader datasource and error dashboard in isolated network."
+        "Validated 12 local Grafana rules, two contact integrations, secure reader datasource and error dashboard in isolated network."
     )
 finally:
     if probe:

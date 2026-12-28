@@ -48,13 +48,15 @@ def validate_backup(rules, local=False):
         case("backup-pause-missing", 2, {series("up"): 1, pause: 0}, [])
         case("backup-pause-missing", 2, {series("up"): 0}, [])
         down = {series("hanmaum_prod_container_up", host, service): 0
-                for host, service in [("a", "dn_backend"), ("a", "keycloak"),
+                for host, service in [("a", "dn_backend"), ("a", "keycloak"), ("a", "grafana"),
                                       ("a", "postgres"), ("b", "dn_backend")]}
         case("container-down", 2, {**down, pause: 1}, [
             dict(instance="a", container="postgres"), dict(instance="b", container="dn_backend")
         ])
         case("container-down", 2, {series("hanmaum_prod_container_up", "a", "keycloak"): 0},
              [dict(instance="a", container="keycloak")])
+        case("container-down", 2, {series("hanmaum_prod_container_up", "a", "grafana"): 0},
+             [dict(instance="a", container="grafana")])
     run_promtool(alerts, tests)
 
 

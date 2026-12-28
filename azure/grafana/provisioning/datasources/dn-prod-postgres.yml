@@ -1,0 +1,19 @@
+apiVersion: 1
+datasources:
+  - name: DN PROD Datenbank (nur lesen)
+    uid: dn-prod-postgres
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: ecosystem-postgres-db-prod:5432
+    user: grafana_reader
+    isDefault: false
+    editable: false
+    jsonData:
+      database: hanmaum_dn
+      sslmode: disable
+      postgresVersion: 1600
+      maxOpenConns: 2
+      maxIdleConns: 1
+      connMaxLifetime: 240
+    secureJsonData:
+      password: $__file{/run/secrets/db-reader}

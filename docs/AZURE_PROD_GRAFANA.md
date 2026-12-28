@@ -11,6 +11,10 @@ Sicherheitsregeln bleiben auf Hetzner. Siehe [aktueller Alarmbetrieb](AZURE_PROD
 Die nachfolgenden Angaben zum abgeschalteten Alert-Engine und fehlendem lokalen
 SMTP beschreiben ausschließlich den vorherigen Dashboard-Erstaufbau.
 
+**HDT-101** bereitet einen lesenden SQL-Zugang zu `hanmaum_dn` vor. Damit gilt die unten
+beschriebene Trennung vom DB-Netz für Grafana nicht mehr, für Prometheus und Exporter schon.
+Siehe [Datenbankabfragen](../azure/DATABASE_QUERIES.md).
+
 ## Auftrag und Grenzen
 
 Jin beauftragt eine eigene Grafana-Instanz auf Azure und nennt
@@ -24,7 +28,8 @@ von Jin entschieden. Keine Änderung von ST-Apps, DBs, RBAC oder SSH-Regeln.
 `azure/compose.yml` enthält ausschließlich Grafana, Prometheus und einen
 Textfile-Exporter. Der Exporter liest nur bereits erzeugte aggregierte Gauges;
 kein Docker-Socket, Host-PID, Root-Dateisystem oder direkter DB-Zugriff. Ein
-internes Netz für Metriken, nur Grafana zusätzlich im vorhandenen Edge-Netz.
+internes Netz für Metriken, nur Grafana zusätzlich im vorhandenen Edge-Netz (mit HDT-274 auch Prometheus, siehe
+[Rollout](../azure/DN_SERVER_METRICS_ROLLOUT.md)).
 Keine veröffentlichten Hostports, öffentliche Zugriffe ausschließlich über
 Caddy/TLS und Grafana-Anmeldung. Keine anonyme Ansicht/Selbstregistrierung.
 

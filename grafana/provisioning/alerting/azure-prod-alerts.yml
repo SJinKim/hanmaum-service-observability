@@ -319,7 +319,7 @@ groups:
           type: prometheus
           uid: prometheus
         editorMode: code
-        expr: hanmaum_prod_container_up{job="azure-prod"} unless (hanmaum_prod_container_up{job="azure-prod",container=~"dn_backend|keycloak"} and on(job,instance) (hanmaum_prod_backup_pause_pending{job="azure-prod"} == 1))
+        expr: hanmaum_prod_container_up{job="azure-prod"} unless (hanmaum_prod_container_up{job="azure-prod",container=~"dn_backend|keycloak|grafana"} and on(job,instance) (hanmaum_prod_backup_pause_pending{job="azure-prod"} == 1))
         instant: true
         intervalMs: 1000
         maxDataPoints: 43200

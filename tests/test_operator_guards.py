@@ -62,6 +62,34 @@ class OperatorGuards(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 operator_guard.check_reader(directory)
 
+    def test_activation_stops_before_any_change_without_the_db_reader_file(self):
+        import hashlib
+
+        module = helper("activate-azure-grafana-alerts")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            compose = root / "azure/compose.yml"
+            compose.parent.mkdir()
+            compose.write_text("live")
+            digest = hashlib.sha256(b"live").hexdigest()
+            with (
+                patch.object(module, "ROOT", root),
+                patch.object(module, "PRIVATE", root),
+                patch.object(module, "STATE", root / "state"),
+                patch.object(module, "Path", return_value=compose),
+                patch.object(module, "check_reader"),
+                patch.object(module, "transport_key") as key,
+                patch.object(module, "command") as command,
+                patch.object(os, "umask"),
+                self.assertRaisesRegex(FileNotFoundError, "db-reader"),
+            ):
+                module.activate(
+                    dict(compose_before_sha256=digest, collector_before_sha256=digest)
+                )
+            key.assert_not_called()
+            command.assert_not_called()
+            self.assertEqual("live", compose.read_text())
+
     def test_transport_key_consumed_even_on_error(self):
         with tempfile.TemporaryDirectory() as tmp:
             key = Path(tmp) / "test.key"

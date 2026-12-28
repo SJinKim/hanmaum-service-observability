@@ -16,7 +16,7 @@ Ein fehlgeschlagener Versuch oder ungültiger Status alarmiert bei der
 nächsten Auswertung. Für die Frist um 03:30 Uhr Berlin gelten zehn Minuten
 Karenz. Diese Zeiten gelten lokal und in den externen Ersatzregeln.
 Nur bei gesetztem Pausensignal für dieselbe Instanz entfallen Alarme
-für dn_backend und keycloak. PostgreSQL und alle anderen bleiben überwacht.
+für dn_backend, keycloak und grafana. PostgreSQL und alle anderen bleiben überwacht.
 Die externe Instanz alarmiert nach zehn Minuten Pause oder nach zwei
 Minuten ohne Pausensignal bei erfolgreichem Scrape. Bei Scrape-Ausfall
 greift der bestehende Zielalarm. Testzustellung und Widerruf des bisherigen
